@@ -15,7 +15,6 @@ Object.assign(spriteUrls, {
   pack_summer_bush: "/game-art/pack-summer-bush.png",
   pack_summer_rock: "/game-art/pack-summer-rock.png",
   pack_summer_well: "/game-art/pack-summer-well.png",
-  pack_summer_bridge_horizontal: "/game-art/pack-summer-bridge-horizontal.png",
   pack_underwater_background: "/game-art/pack-underwater-background.png",
 });
 export const sprites: Record<string, HTMLImageElement> = {};

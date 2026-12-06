@@ -66,10 +66,23 @@ export function drawTile(g, t, ox, oy, tx, ty, nb, depth = 0) {
       for (let i = 0; i < 18; i++) { const a = hash(tx, ty, i) * 6.28, r = hash(ty, tx, i) * 12; px(g, ox + 16 + Math.cos(a) * r * 1.3 - 2, oy + 14 + Math.sin(a) * r * 0.7 - 2, 4, 4, c[Math.min(4, Math.floor(i / 4))]); }
       break;
     }
-    case T.DOCK: case T.BRIDGE: {
-      if (t === T.DOCK) px(g, ox, oy, 32, 32, "#3a8ab8");
+    case T.DOCK: {
+      px(g, ox, oy, 32, 32, "#3a8ab8");
       for (let i = 0; i < 4; i++) { px(g, ox, oy + i * 8, 32, 7, i % 2 ? "#8a5a32" : "#9a6a3c"); px(g, ox, oy + i * 8 + 7, 32, 1, "#4a2e18"); px(g, ox + 4 + i * 7, oy + i * 8 + 2, 1, 1, "#3a2010"); }
-      if (t === T.BRIDGE) { px(g, ox, oy, 3, 32, "#5a3a20"); px(g, ox + 29, oy, 3, 32, "#5a3a20"); }
+      break;
+    }
+    case T.BRIDGE: {
+      px(g, ox, oy, 32, 32, "#315c60");
+      for (let i = 0; i < 4; i++) {
+        const x = ox + i * 8;
+        px(g, x + 1, oy + 4, 6, 24, i % 2 ? "#72928a" : "#829d91");
+        px(g, x, oy + 4, 1, 24, "#263f46");
+        px(g, x + 7, oy + 4, 1, 24, "#263f46");
+        px(g, x + 3, oy + 9 + (i % 2) * 3, 2, 2, "#c5b77d");
+      }
+      px(g, ox, oy, 32, 4, "#263f46"); px(g, ox, oy + 28, 32, 4, "#263f46");
+      px(g, ox, oy + 1, 32, 1, "#a4b8a0"); px(g, ox, oy + 30, 32, 1, "#a4b8a0");
+      for (let i = 0; i < 4; i++) { px(g, ox + 3 + i * 8, oy, 2, 4, "#d2bd75"); px(g, ox + 3 + i * 8, oy + 28, 2, 4, "#d2bd75"); }
       break;
     }
     case T.FLOOR: { const im = sprites.floor_wood; if (im?.width) g.drawImage(im, ox, oy, 32, 32); else px(g, ox, oy, 32, 32, "#a0744a"); break; }

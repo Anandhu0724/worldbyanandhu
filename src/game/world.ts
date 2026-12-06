@@ -274,8 +274,6 @@ export function buildOverworld(E) {
 
   // Street companions use the owner's original animation sheets.
   [["dog", 54, 51], ["cat", 56, 53], ["bird", 57, 50], ["bird", 20, 72], ["cat", 40, 75], ["dog", 30, 82], ["rat", 18, 80]].forEach(([street, x, y]) => addObj(s, { kind: "animal", street, x, y, fx: x, fy: y, hx: x, hy: y, dir: 0, frame: 0, solidTiles: [] }));
-  for (const y of [46, 61]) sprite(s, 105, y, "pack_summer_bridge_horizontal", 0.33, false, { floor: true, x: 103.8, y: y - 0.65 });
-
   // Keep original random scenery out of the summer village, after placing collectibles.
   reserve(s, 9, 61, 37, 26);
   // decorations: rocks, bushes, mushrooms

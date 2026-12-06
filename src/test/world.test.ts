@@ -16,7 +16,8 @@ describe("connected world", () => {
     expect([home.drawWidth, home.drawHeight]).toEqual([135, 180]);
     expect(s.objects.some((o) => o.kind === "tree" && o.img.startsWith("pack_summer_tree_"))).toBe(true);
     expect(s.objects.filter((o) => o.img === "pack_summer_tent")).toHaveLength(3);
-    expect(s.objects.filter((o) => o.img === "pack_summer_bridge_horizontal")).toHaveLength(2);
+    expect(s.objects.some((o) => o.img === "pack_summer_bridge_horizontal")).toBe(false);
+    expect(s.tiles.filter((tile) => tile === T.BRIDGE)).toHaveLength(9);
   });
   it('replaces Rebeen’s private house with the shared Resting Mansion', () => {
     const e=engine(), s=buildOverworld(e);
