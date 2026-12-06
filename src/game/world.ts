@@ -90,6 +90,7 @@ const genderLook = (gender, i) => {
   const looks = NPC_LOOKS.map((look, index) => ({ look, index })).filter(({ look }) => look.gender === (gender === "female" ? "girl" : "boy"));
   return looks[i % looks.length].look;
 };
+const VILLAGE_SPRITES = { vf2: "friend_man", vf5: "friend_woman" };
 function npc(s, x, y, opts) { reserve(s, x - 1, y - 1, 3, 3); return addObj(s, { kind: "npc", x, y, fx: x, fy: y, hx: x, hy: y, dir: 0, frame: 0, look: lookFor(opts.lookIdx ?? Math.floor(hash(x, y) * 7)), voice: { pitch: 0.8 + hash(y, x) * 0.8, rate: 0.9 + hash(x, x) * 0.3 }, solidTiles: [], interTiles: [], ...opts }); }
 
 const TREE_SETS = {
@@ -220,7 +221,7 @@ export function buildOverworld(E) {
   for (const [x,y] of [[18,75],[37,77],[39,82]]) summer(x,y,'summer_bush',55);
   P.villageFriends.forEach((f, i) => {
     const [x,y] = findFree(s, 22 + (i % 4) * 3, 66 + Math.floor(i / 4) * 4);
-    npc(s, x, y, { friendId: f.id, name: f.name, portrait: f.portrait, look: genderLook(f.gender, i), roam: 30, roamBounds: [9,61,37,26], lookIdx: i + 2, talk: () => E.friendTalk(f) });
+    npc(s, x, y, { friendId: f.id, name: f.name, portrait: f.portrait, spriteKey: VILLAGE_SPRITES[f.id], look: genderLook(f.gender, i), roam: 30, roamBounds: [9,61,37,26], lookIdx: i + 2, talk: () => E.friendTalk(f) });
   });
   addObj(s, { kind: 'bus', img: 'bus_side', x: 20, y: 47, s: .25, solidTiles: [] });
   prop(s, 45, 66, "sign", { glow: true, interact: () => E.say({ speaker: "Thank-You Town", pages: ["The friends, mentors and teammates who helped Anandhu live here.", "Say hi to each of them!"] }) });

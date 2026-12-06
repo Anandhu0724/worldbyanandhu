@@ -579,9 +579,19 @@ export class Engine {
       g.fillStyle = "rgba(0,0,0,0.22)"; g.beginPath(); g.ellipse(x + 16, y + 30, 9, 3.5, 0, 0, 7); g.fill();
       if (o.kind === "animal") { drawStreetAnimal(g,o.street || 'dog',x,y,t,o.moving,o.dir); return; }
       const mode = o.scuba ? "scuba" : "walk";
-      g.drawImage(charSprite(o.look, o.dir, o.moving ? o.frame : 0, mode), x - 4, y - 22 + (o.scuba ? Math.sin(t * 2) * 2 : 0));
+      const idleSheet = o.spriteKey && sprites[`${o.spriteKey}_idle`];
+      const walkSheet = o.spriteKey && sprites[`${o.spriteKey}_walk`];
+      if (idleSheet?.width) {
+        const sheet = o.moving && walkSheet?.width ? walkSheet : idleSheet;
+        const frames = Math.floor(sheet.width / 32);
+        const frame = o.moving ? o.frame % frames : Math.floor(t * 3 + o.x) % frames;
+        g.save();
+        if (o.dir === 1) { g.translate(x + 36, 0); g.scale(-1, 1); g.drawImage(sheet, frame * 32, 0, 32, 48, 0, y - 22, 40, 56); }
+        else g.drawImage(sheet, frame * 32, 0, 32, 48, x - 4, y - 22, 40, 56);
+        g.restore();
+      } else g.drawImage(charSprite(o.look, o.dir, o.moving ? o.frame : 0, mode), x - 4, y - 22 + (o.scuba ? Math.sin(t * 2) * 2 : 0));
       if (o.mansionGuest !== undefined && !o.moving && o.stayReady) {g.fillStyle=INK.paper;g.font='9px monospace';g.fillText(o.stayAction==='sleep'?'Zzz':o.stayAction==='eat'?'Meal':o.stayAction==='shower'?'Freshen up':'Resting',x-4,y-28);}
-      if (!o.moving && (o.blinkT % 4) < 0.12 && o.dir === 0) { g.fillStyle = o.look.outfit.skin; g.fillRect(x + 8, y - 10, 12, 4); }
+      if (!o.spriteKey && !o.moving && (o.blinkT % 4) < 0.12 && o.dir === 0) { g.fillStyle = o.look.outfit.skin; g.fillRect(x + 8, y - 10, 12, 4); }
       const dist = Math.abs(p.x - o.x) + Math.abs(p.y - o.y);
       if (dist <= 3) this.bubble(g, x + 16, y - 30, t, near !== o);
     }
