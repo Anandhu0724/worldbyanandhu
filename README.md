@@ -1,6 +1,6 @@
 # Anandhu's World
 
-A playable 2D RPG portfolio: project houses, club offices, repository cottages, friends, memories, forest trails, lake diving and mountains. Sky and lighting follow real Indian Standard Time. Public site: https://worldbyanandhu.lovable.app.
+A playable 2D RPG portfolio: project houses, club offices, repository cottages, friends, memories, forest trails, lake diving and mountains. Sky and lighting follow real Indian Standard Time. 
 
 ## Run locally
 This is a TanStack Start / React / Vite application, not a static HTML directory. Python HTTP Server and Live Server cannot run its server functions.
