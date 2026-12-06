@@ -1,0 +1,284 @@
+// @ts-nocheck
+// World layout: tiles, zones, buildings, props, NPCs and interiors. Coordinates are in 32px tiles.
+import { T, hash } from "./art";
+import * as P from "./data/portfolio";
+import { defaultOutfit } from "./store";
+
+export const W = 120, H = 90;
+export const ZONES = [
+  { id: "river", name: "River", rect: [102, 22, 7, 50], music: "river", amb: "river", entry: [101, 30] },
+  { id: "mountain", name: "Mountain", rect: [88, 0, 32, 22], music: "mountain", amb: "mountain", entry: [96, 23] },
+  { id: "start", name: "Start Village", rect: [50, 36, 22, 20], music: "village", amb: "village", entry: [57, 45] },
+  { id: "colony", name: "Code Colony", rect: [68, 31, 34, 25], music: "colony", amb: "village", entry: [72, 46] },
+  { id: "reporow", name: "Repo Row", rect: [66, 56, 36, 10], music: "colony", amb: "village", entry: [68, 61] },
+  { id: "campus", name: "Campus Quarter", rect: [11, 29, 39, 30], music: "campus", amb: "village", entry: [46, 46] },
+  { id: "memory", name: "Memory Lane", rect: [47, 57, 19, 30], music: "memory", amb: "village", entry: [60, 58] },
+  { id: "friends", name: "Friends' Village", rect: [8, 60, 39, 28], music: "friends", amb: "forest", entry: [44, 68] },
+  { id: "ridge", name: "Hackathon Ridge", rect: [12, 2, 38, 26], music: "ridge", amb: "ridge", entry: [33, 25], night: true },
+  { id: "tea", name: "Tea Hills", rect: [50, 3, 37, 28], music: "forest", amb: "forest", entry: [60, 31] },
+  { id: "lake", name: "Lake & Dock", rect: [66, 66, 44, 24], music: "lake", amb: "lake", entry: [81, 69] },
+  { id: "forest", name: "Eastern Forest", rect: [107, 22, 13, 46], music: "forest", amb: "forest", entry: [108, 46] },
+];
+export function zoneAt(x, y) { for (const z of ZONES) { const [a, b, w, h] = z.rect; if (x >= a && y >= b && x < a + w && y < b + h) return z; } return { id: "wilds", name: "Wilds", music: "forest", amb: "forest" }; }
+
+export const WALK = new Set([T.GRASS, T.PATH, T.ROAD, T.SAND, T.ROCK, T.DOCK, T.FLOWER, T.DARK, T.BRIDGE, T.SNOW, T.FLOOR, T.CARPET, T.UWSAND, T.STEPS]);
+export const WATERS = new Set([T.WATER, T.DEEP, T.RIVER]);
+export function surfaceOf(t) { return ({ [T.GRASS]: "grass", [T.FLOWER]: "grass", [T.DARK]: "grass", [T.PATH]: "dirt", [T.ROAD]: "stone", [T.ROCK]: "stone", [T.STEPS]: "stone", [T.SAND]: "sand", [T.UWSAND]: "sand", [T.DOCK]: "wood", [T.BRIDGE]: "wood", [T.FLOOR]: "wood", [T.CARPET]: "carpet", [T.SNOW]: "snow", [T.CLIFF]: "stone" })[t] || "grass"; }
+
+function makeScene(id, w, h, fill) { return { id, w, h, tiles: new Uint8Array(w * h).fill(fill), depth: new Uint8Array(w * h), objects: [], solid: new Map(), inter: new Map(), reserved: new Uint8Array(w * h) }; }
+const idx = (s, x, y) => y * s.w + x;
+export function tileAt(s, x, y) { if (x < 0 || y < 0 || x >= s.w || y >= s.h) return T.VOID; return s.tiles[idx(s, x, y)]; }
+function set(s, x, y, t) { if (x >= 0 && y >= 0 && x < s.w && y < s.h) s.tiles[idx(s, x, y)] = t; }
+function rect(s, x, y, w, h, t) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) set(s, i, j, t); }
+function reserve(s, x, y, w, h) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (i >= 0 && j >= 0 && i < s.w && j < s.h) s.reserved[idx(s, i, j)] = 1; }
+export function addObj(s, o) {
+  s.objects.push(o);
+  (o.solidTiles || []).forEach(([x, y]) => s.solid.set(x + "," + y, o));
+  (o.interTiles || (o.interact ? [[o.x, o.y]] : [])).forEach(([x, y]) => s.inter.set(x + "," + y, o));
+  return o;
+}
+const prop = (s, x, y, kind, opts: any = {}) => { reserve(s, x - 1, y - 1, (opts.w || 1) + 2, 3); return addObj(s, { kind: "prop", prop: kind, x, y, solidTiles: opts.solid === false ? [] : Array.from({ length: opts.w || 1 }, (_, i) => [x + i, y]), interTiles: opts.interact ? Array.from({ length: opts.w || 1 }, (_, i) => [x + i, y]) : [], ...opts }); };
+const sprite = (s, x, y, img, sc = 1, solid = true, opts: any = {}) => addObj(s, { kind: "sprite", img, x, y, s: sc, solidTiles: solid ? [[x, y]] : [], ...opts });
+
+// Buildings use the cottage sprite from the uploaded pack, recoloured per building.
+function building(s, x, y, sc, opts) {
+  const w = Math.ceil((146 * sc) / 32), h = Math.ceil((127 * sc) / 32);
+  const door = [x + Math.floor((96 * sc) / 32), y + h - 1];
+  const solidTiles = [];
+  for (let j = y + Math.floor(h * 0.3); j < y + h; j++) for (let i = x; i < x + w; i++) solidTiles.push([i, j]);
+  reserve(s, x - 1, y - 1, w + 2, h + 3);
+  const o = addObj(s, { kind: "building", x, y, s: sc, w, h, door, solidTiles, interTiles: [door], ...opts });
+  // path tile in front of door
+  set(s, door[0], door[1] + 1, tileAt(s, door[0], door[1] + 1) === T.ROAD ? T.ROAD : T.PATH);
+  return o;
+}
+
+const NPC_LOOKS = [
+  { gender: "boy", outfit: { ...defaultOutfit("boy"), top: "#3f9b4a", hairColor: "#1a1a1a" } },
+  { gender: "girl", outfit: { ...defaultOutfit("girl"), top: "#8e44ad", hairColor: "#5a2d12", hairStyle: 1 } },
+  { gender: "boy", outfit: { ...defaultOutfit("boy"), top: "#e67e22", topStyle: "jersey", hairStyle: 1 } },
+  { gender: "girl", outfit: { ...defaultOutfit("girl"), top: "#16a085", topStyle: "jacket", hairStyle: 2, hairColor: "#2a1a10" } },
+  { gender: "boy", outfit: { ...defaultOutfit("boy"), top: "#7f8c8d", topStyle: "jacket", accessory: "glasses", skin: "#a86f4c" } },
+  { gender: "girl", outfit: { ...defaultOutfit("girl"), top: "#f2c230", topStyle: "hoodie", hairColor: "#1a1a1a", skin: "#b27a55" } },
+  { gender: "boy", outfit: { ...defaultOutfit("boy"), top: "#c0392b", cap: "cap", skin: "#8d5a3b" } },
+];
+export const lookFor = (i) => NPC_LOOKS[i % NPC_LOOKS.length];
+function npc(s, x, y, opts) { reserve(s, x - 1, y - 1, 3, 3); return addObj(s, { kind: "npc", x, y, fx: x, fy: y, hx: x, hy: y, dir: 0, frame: 0, look: lookFor(opts.lookIdx ?? Math.floor(hash(x, y) * 7)), voice: { pitch: 0.8 + hash(y, x) * 0.8, rate: 0.9 + hash(x, x) * 0.3 }, solidTiles: [], interTiles: [], ...opts }); }
+
+const TREE_SETS = {
+  village: [["tree_apple", 1.3], ["tree_apple2", 1.3], ["t_fruit_tree1", 0.75], ["t_flower_tree1", 0.75], ["tree_round", 1.4]],
+  forest: [["tree_dark", 1.3], ["tree_big", 1.3], ["tree_dark2", 1.3], ["t_tree1", 0.8], ["t_tree2", 0.8], ["t_autumn_tree1", 0.8]],
+  ridge: [["t_christmas_tree1", 0.8], ["t_moss_tree1", 0.8], ["tree_dark", 1.2]],
+  lake: [["t_palm_tree1_1", 0.8], ["t_palm_tree2_1", 0.8]],
+  mountain: [["t_christmas_tree1", 0.75], ["pine_bush", 1.2]],
+  snow: [["t_snow_christmass_tree1", 0.75], ["t_snow_tree1", 0.75]],
+  tea: [["t_moss_tree1", 0.8], ["t_tree2", 0.8]],
+};
+function tree(s, x, y, set) { const list = TREE_SETS[set]; const [img, sc] = list[Math.floor(hash(x, y, 5) * list.length)]; s.reserved[idx(s, x, y)] = 1; return addObj(s, { kind: "tree", img, s: sc * (0.9 + hash(y, x, 2) * 0.2), x, y, solidTiles: [[x, y]], flip: hash(x, y, 9) > 0.5 }); }
+
+// -------------------------------------------------------------------------
+export function buildOverworld(E) {
+  const s = makeScene("overworld", W, H, T.GRASS);
+  s.music = "village"; s.outdoor = true;
+  // regions
+  rect(s, 12, 2, 38, 26, T.DARK);
+  rect(s, 88, 0, 32, 22, T.ROCK); rect(s, 88, 0, 32, 8, T.SNOW);
+  rect(s, 88, 18, 32, 3, T.CLIFF); rect(s, 88, 10, 32, 2, T.CLIFF);
+  for (let y = 0; y < 22; y++) { set(s, 86, y, T.GRASS); set(s, 87, y, T.GRASS); s.solid.set("86," + y, { wall: true }); s.solid.set("87," + y, { wall: true }); s.reserved[idx(s, 86, y)] = 1; s.reserved[idx(s, 87, y)] = 1; }
+  // tea rows
+  for (let y = 6; y <= 27; y += 3) for (let x = 52; x <= 84; x++) if (!(x >= 59 && x <= 62) && x % 11 !== 0) set(s, x, y, T.TEA);
+  // lake
+  const lx = 90, ly = 80, rx = 18, ry = 8.5;
+  for (let y = 60; y < H; y++) for (let x = 60; x < W; x++) { const d = Math.hypot((x - lx) / rx, (y - ly) / ry); if (d < 1) { set(s, x, y, d < 0.62 ? T.DEEP : T.WATER); s.depth[idx(s, x, y)] = Math.round((1 - d) * 8); } else if (d < 1.22) set(s, x, y, T.SAND); }
+  // river with current from the mountain to the lake
+  for (let y = 12; y <= 77; y++) for (let x = 104; x <= 106; x++) set(s, x, y, T.RIVER);
+  for (let y = 12; y <= 77; y++) { if (tileAt(s, 103, y) !== T.RIVER && y > 21) set(s, 103, y, y > 72 ? T.SAND : T.GRASS); }
+  // trail (descend only)
+  [10, 11, 18, 19, 20].forEach((y) => set(s, 115, y, T.STEPS));
+  // roads and paths
+  rect(s, 3, 46, 101, 2, T.ROAD); rect(s, 104, 46, 3, 2, T.BRIDGE); rect(s, 107, 46, 10, 2, T.PATH);
+  rect(s, 104, 61, 3, 1, T.BRIDGE); rect(s, 107, 61, 8, 1, T.PATH);
+  rect(s, 60, 28, 2, 43, T.ROAD); rect(s, 59, 4, 4, 24, T.PATH);
+  rect(s, 50, 29, 53, 2, T.PATH); rect(s, 96, 21, 2, 9, T.PATH);
+  rect(s, 32, 14, 2, 32, T.PATH); rect(s, 18, 16, 30, 2, T.PATH);
+  rect(s, 12, 37, 36, 1, T.PATH); rect(s, 12, 44, 36, 2, T.PATH); rect(s, 12, 55, 36, 2, T.PATH); rect(s, 46, 30, 2, 27, T.PATH);
+  rect(s, 70, 39, 30, 2, T.PATH); rect(s, 62, 54, 38, 2, T.PATH); rect(s, 68, 61, 36, 1, T.PATH); rect(s, 62, 66, 41, 2, T.PATH); rect(s, 80, 66, 2, 5, T.PATH);
+  rect(s, 48, 68, 12, 2, T.PATH); rect(s, 62, 68, 6, 2, T.PATH); rect(s, 48, 72, 12, 2, T.PATH);
+  rect(s, 12, 68, 48, 2, T.PATH); rect(s, 20, 78, 22, 2, T.PATH); rect(s, 34, 70, 2, 8, T.PATH);
+  rect(s, 52, 40, 18, 15, T.PATH); rect(s, 53, 49, 6, 6, T.FLOWER);
+  for (let x = 82, y = 71; y <= 78; y++) set(s, x, y, T.DOCK); set(s, 81, 78, T.DOCK); set(s, 83, 78, T.DOCK);
+  for (let y = 70; y <= 71; y++) for (let x = 79; x <= 84; x++) if (tileAt(s, x, y) === T.GRASS || tileAt(s, x, y) === T.SAND) set(s, x, y, T.SAND);
+  // flower patches
+  for (let i = 0; i < 260; i++) { const x = Math.floor(hash(i, 1, 77) * W), y = Math.floor(hash(1, i, 77) * H); if (tileAt(s, x, y) === T.GRASS) set(s, x, y, T.FLOWER); }
+
+  // ---- Start Village ----
+  const home = building(s, 53, 38, 1.5, { name: "Anandhu's House", tint: "#c0392b", enter: () => E.enterInterior("home") , emblem: "AK" });
+  prop(s, 63, 42, "notice", { interact: () => E.modal("stack"), label: "Notice Board" });
+  prop(s, 66, 41, "shed", { w: 2, interact: () => E.bikeShed(), label: "Bicycle Shed" });
+  prop(s, 59, 44, "mailbox", { interact: () => E.modal("contact"), label: "Mailbox" });
+  prop(s, 62, 51, "talk", { interact: () => E.modal("contact"), label: "Let's Talk" });
+  prop(s, 50, 45, "sign", { glow: true, interact: () => E.say({ speaker: "Signpost", pages: ["← Campus Quarter (Clubs) · ↑ Tea Hills & Hackathon Ridge", "→ Code Colony (Projects) · ↓ Memory Lane, Friends' Village & the Lake"] }) });
+  [[52, 40], [69, 40], [52, 54], [69, 54]].forEach(([x, y]) => prop(s, x, y, "lamp", { lamp: true }));
+  sprite(s, 65, 52, "well", 1);
+  npc(s, 66, 49, { name: "Lab Researcher", portrait: "av_33", roam: 3, lookIdx: 4, talk: () => E.npcSay("Lab Researcher", "av_33", P.npcLines.lab) });
+
+  // ---- Code Colony ----
+  const pos = [[71, 34], [80, 34], [89, 34], [71, 49], [80, 49], [89, 49]];
+  P.projects.forEach((pr, i) => {
+    const [x, y] = pos[i];
+    const b = building(s, x, y, 1.25, { name: pr.name, tint: pr.color, enter: () => E.enterInterior("project", pr), track: ["houses", pr.id] });
+    npc(s, b.door[0] + 2, b.door[1] + 1, { name: pr.npc.name, portrait: pr.npc.portrait, roam: 0, lookIdx: i, talk: () => E.npcSay(pr.npc.name, pr.npc.portrait, [`I maintain ${pr.name}.`, pr.summary, "Step inside to see the screenshots and links!"]) });
+  });
+  prop(s, 70, 45, "sign", { glow: true, interact: () => E.say({ speaker: "Code Colony", pages: ["Every house here is one of Anandhu's projects.", "Repo Row (south) has cottages for his other GitHub repositories."] }) });
+  // Repo Row cottages (filled from GitHub)
+  for (let i = 0; i < 12; i++) { const x = 70 + (i % 6) * 5, y = i < 6 ? 57 : 62; building(s, x, y, 0.85, { name: "Repo", tint: ["#2b5fa6", "#3f9b4a", "#8e44ad", "#e67e22", "#16a085", "#7f8c8d"][i % 6], repoIndex: i, enter: () => E.repoModal(i) }); }
+
+  // ---- Campus Quarter ----
+  const cpos = [[14, 31], [25, 31], [36, 31], [14, 38], [25, 38], [36, 38], [14, 49], [25, 49], [36, 49]];
+  P.clubs.forEach((c, i) => {
+    const [x, y] = cpos[i];
+    building(s, x, y, 1.1, { name: c.name, tint: c.color, enter: () => E.enterInterior("club", c), sign: true, track: ["offices", c.id] });
+  });
+  npc(s, 30, 46, { name: "Gym Leader", portrait: "av_32", roam: 4, lookIdx: 6, talk: () => E.npcSay("Gym Leader", "av_32", P.npcLines.gym) });
+  prop(s, 48, 43, "sign", { glow: true, interact: () => E.say({ speaker: "Campus Quarter", pages: ["Each office here belongs to a club Anandhu is part of. Walk in to meet them!"] }) });
+
+  // ---- Memory Lane ----
+  building(s, 49, 59, 1.8, { name: "Memory Museum", tint: "#6c4f8a", enter: () => E.enterInterior("museum") });
+  building(s, 62, 59, 1.55, { name: "Hall of Fame", tint: "#d9b44a", enter: () => E.enterInterior("hall") });
+  P.memories.forEach((m, i) => prop(s, 49 + i * 2, 71, "post", { interact: () => E.modal("memory", m), color: ["#8fb8d8", "#f5b3b3", "#b3f5c8", "#f5e6a0", "#c9b3f5", "#a0e6f5"][i % 6] }));
+
+  // ---- Friends' Village ----
+  const fpos = [[14, 64], [22, 64], [30, 64], [38, 64], [26, 74]];
+  P.friends.forEach((f, i) => {
+    const [x, y] = fpos[i];
+    const b = building(s, x, y, 1.0, { name: f.name + "'s House", tint: ["#e67e22", "#16a085", "#d36ba6", "#2b5fa6", "#7a3fb0"][i], enter: () => E.enterInterior("friend", f) });
+    npc(s, b.door[0] + 1, b.door[1] + 1, { name: f.name, portrait: f.portrait, roam: 2, lookIdx: i + 2, talk: () => E.friendTalk(f) });
+  });
+  prop(s, 45, 66, "sign", { glow: true, interact: () => E.say({ speaker: "Thank-You Town", pages: ["The friends, mentors and teammates who helped Anandhu live here.", "Say hi to each of them!"] }) });
+
+  // ---- Hackathon Ridge ----
+  prop(s, 18, 9, "stage", { w: 4, interact: () => E.modal("hackathons") });
+  prop(s, 30, 8, "tent", { w: 2, color: "#d35400" }); prop(s, 38, 10, "tent", { w: 2, color: "#2980b9" }); prop(s, 24, 13, "tent", { w: 2, color: "#27ae60" });
+  prop(s, 36, 15, "campfire", { fire: true });
+  prop(s, 42, 13, "terminal", { interact: () => E.modal("hackathons"), label: "CTF Terminal" });
+  prop(s, 34, 24, "sign", { glow: true, interact: () => E.say({ speaker: "Hackathon Ridge", pages: ["It's always night up here — hackers don't sleep.", "Check the CTF terminal and the stage for Anandhu's hackathon history."] }) });
+
+  // ---- Lake ----
+  prop(s, 79, 70, "rack", { board: true, interact: () => E.getBoard("lake") });
+  addObj(s, { kind: "marker", x: 82, y: 78, interTiles: [[82, 79], [81, 79], [83, 79]], interact: () => E.askDive() });
+  npc(s, 77, 71, { name: "Linux Penguin Fan", portrait: "av_11", roam: 2, lookIdx: 0, talk: () => E.npcSay("Linux Fan", "av_11", P.npcLines.pond) });
+
+  // ---- River & Mountain ----
+  prop(s, 101, 23, "rack", { board: true, interact: () => E.getBoard("river") });
+  prop(s, 102, 14, "rack", { board: true, interact: () => E.getBoard("river") });
+  prop(s, 94, 22, "rack", { interact: () => E.getGear() });
+  prop(s, 98, 23, "sign", { glow: true, interact: () => E.say({ speaker: "Mountain Base", pages: ["Grab climbing gear from the rack, then climb the cliffs.", "Use the yellow trail on the east side to slide back down.", "Surfboards wait by the river. Ride the current down to the lake!"] }) });
+  prop(s, 92, 17, "rope", { solid: false }); prop(s, 96, 9, "rope", { solid: false });
+  prop(s, 102, 3, "flag", { interact: () => E.summit() });
+  prop(s, 108, 4, "viewpoint", { interact: () => E.modal("map") });
+  npc(s, 97, 5, { name: "Mountain Sage", portrait: "av_23", roam: 1, lookIdx: 4, talk: () => E.npcSay("Mountain Sage", "av_23", P.npcLines.summit) });
+
+  // collectibles: tech stack scattered around
+  const spots = [[56, 10], [80, 14], [20, 20], [44, 6], [112, 30], [110, 55], [94, 15], [16, 75], [40, 84], [66, 82], [24, 41], [86, 44]];
+  P.techStack.forEach((t, i) => { const [x, y] = findFree(s, spots[i][0], spots[i][1]); reserve(s, x, y, 1, 1); addObj(s, { kind: "item", x, y, id: "tech-" + i, label: t, color: ["#f7df1e", "#61dafb", "#ffffff", "#e34c26", "#3ecf8e", "#336791", "#3776ab", "#a8b9cc", "#1793d1", "#f05032", "#000000", "#a259ff"][i] }); });
+  { const [x, y] = findFree(s, 112, 3); addObj(s, { kind: "item", x, y, id: "summit-star", label: "Summit Star", color: "#ffd23f" }); }
+  prop(s, 114, 40, "sign", { glow: true, interact: () => E.say({ speaker: "Hidden Signpost", pages: ["You found a secret! Anandhu loves people who explore every corner.", "Psst... try the Konami code."] }) });
+
+  // animals
+  [["a_sheep", 54, 51], ["a_lamb", 56, 53], ["a_chick", 57, 50], ["a_rooster", 20, 72], ["a_piglet", 40, 75], ["a_calf", 30, 82], ["a_sheep", 18, 80]].forEach(([k, x, y]) => addObj(s, { kind: "animal", img: k, big: k === "a_calf", x, y, fx: x, fy: y, hx: x, hy: y, dir: 0, frame: 0, solidTiles: [] }));
+
+  // decorations: rocks, bushes, mushrooms
+  for (let i = 0; i < 160; i++) { const x = Math.floor(hash(i, 3, 31) * W), y = Math.floor(hash(3, i, 31) * H); const t = tileAt(s, x, y); if ((t === T.GRASS || t === T.FLOWER || t === T.DARK || t === T.ROCK) && !s.reserved[idx(s, x, y)] && freeAround(s, x, y)) { const k = ["bush", "bush_small", "rock_small", "mushrooms", "stump", "log", "rock_med", "bush_apple"][i % 8]; s.reserved[idx(s, x, y)] = 1; sprite(s, x, y, k, 1, !["mushrooms", "bush_small"].includes(k)); } }
+  // banana plants in tea hills
+  for (let i = 0; i < 18; i++) { const x = 52 + Math.floor(hash(i, 8) * 32), y = 5 + Math.floor(hash(8, i) * 22); if (tileAt(s, x, y) === T.GRASS && !s.reserved[idx(s, x, y)]) { s.reserved[idx(s, x, y)] = 1; prop(s, x, y, "banana", {}); } }
+
+  // trees
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const t = tileAt(s, x, y); if (s.reserved[idx(s, x, y)]) continue;
+    const border = x < 3 || y < 2 || x >= W - 3 || y >= H - 2 || (x >= 86 && x <= 87 && y < 22);
+    const walkT = t === T.GRASS || t === T.FLOWER || t === T.DARK || t === T.ROCK || t === T.SNOW || t === T.SAND;
+    if (!walkT || !freeAround(s, x, y)) continue;
+    const z = zoneAt(x, y).id; const r = hash(x, y, 123);
+    const dens = border ? 0.55 : { forest: 0.2, wilds: 0.1, tea: 0.03, ridge: 0.08, mountain: 0.05, lake: 0.03, start: 0.0, colony: 0.015, reporow: 0.0, campus: 0.015, memory: 0.02, friends: 0.04, river: 0.06 }[z] ?? 0.08;
+    if (r < dens) { const setName = t === T.SNOW ? "snow" : t === T.ROCK ? "mountain" : t === T.SAND ? "lake" : z === "ridge" ? "ridge" : z === "tea" ? "tea" : ["start", "friends", "memory", "campus", "colony"].includes(z) ? "village" : z === "lake" ? "lake" : "forest"; tree(s, x, y, setName); }
+  }
+  for (let y = 0; y < 22; y += 2) { addObj(s, { kind: "tree", img: "t_christmas_tree1", s: 0.8, x: 86 + (y % 4 ? 1 : 0), y, solidTiles: [] }); }
+  s.spawn = [home.door[0], home.door[1] + 1];
+  return s;
+}
+function freeAround(s, x, y) { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const t = tileAt(s, x + i, y + j); if (t === T.PATH || t === T.ROAD || t === T.WATER || t === T.DEEP || t === T.RIVER || t === T.DOCK || t === T.BRIDGE || t === T.STEPS || t === T.CLIFF) return false; if (s.solid.has(x + i + "," + (y + j))) return false; } return true; }
+function findFree(s, x, y) { for (let r = 0; r < 8; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const t = tileAt(s, x + i, y + j); if (WALK.has(t) && !s.solid.has(x + i + "," + (y + j)) && !s.reserved[idx(s, x + i, y + j)]) return [x + i, y + j]; } return [x, y]; }
+
+// -------------------------------------------------------------------------
+export function buildInterior(E, kind, data) {
+  const w = kind === "museum" || kind === "hall" ? 19 : 15, h = 11;
+  const s = makeScene("in-" + kind + (data?.id || ""), w, h, T.FLOOR);
+  s.indoor = true; s.music = "house";
+  rect(s, 0, 0, w, 2, T.WALL);
+  const cx = Math.floor(w / 2);
+  s.exit = [cx, h - 1]; s.spawn = [cx, h - 2];
+  addObj(s, { kind: "door-mat", x: cx, y: h - 1 });
+  rect(s, cx, 4, 1, 6, T.CARPET);
+  const say = (sp, pt, pages, extra = {}) => E.say({ speaker: sp, portrait: pt, pages, ...extra });
+  const look = (i) => lookFor(i);
+  if (kind === "home") {
+    prop(s, 2, 2, "wardrobe", { interact: () => E.modal("wardrobe"), label: "Wardrobe" });
+    prop(s, 4, 2, "mirror", { interact: () => say("Mirror", null, [`Looking good, {name}!`, "Fun fact: " + P.profile.funFact]) });
+    prop(s, 6, 1, "window", { solid: false, window: true, interTiles: [[6, 2]], interact: () => say("Window", null, [E.timeText()]) });
+    sprite(s, 9, 2, "bookshelf", 1.1, true, { interTiles: [[9, 3]], interact: () => E.modal("skills") });
+    prop(s, 11, 2, "desk", { w: 2, interact: () => E.modal("trainer") });
+    sprite(s, 13, 3, "bed", 1.2, true); s.solid.set("13,2", {}); 
+    sprite(s, 3, 7, "rug_blue", 0.6, false, { floor: true });
+    sprite(s, 11, 7, "table_round", 0.8, true); sprite(s, 1, 9, "plant", 1.2, true); sprite(s, 13, 9, "vase", 1.2, true);
+    npc(s, 7, 5, { name: "Guide", portrait: P.profile.portrait, roam: 0, lookIdx: 4, talk: () => E.guide() });
+    s.name = "Anandhu's House";
+  } else if (kind === "project") {
+    s.name = data.name;
+    data.images.slice(0, 3).concat(data.images.length < 3 ? [] : []).forEach((img, i) => prop(s, 2 + i * 2, 1, "frame", { solid: false, interTiles: [[2 + i * 2, 2]], interact: () => E.modal("photo", { src: img, caption: data.name }) }));
+    if (!data.images.length) prop(s, 2, 1, "frame", { solid: false, interTiles: [[2, 2]], interact: () => E.modal("photo", { src: "", caption: data.name }) });
+    prop(s, 9, 1, "board", { solid: false, interTiles: [[9, 2]], interact: () => E.modal("project", data) });
+    prop(s, 12, 2, "terminal", { interact: () => E.modal("project", data) });
+    sprite(s, 2, 8, "shelf", 0.8, true); sprite(s, 13, 8, "barrel", 1.2, true); sprite(s, 4, 5, "table_oval", 0.9, true);
+    npc(s, 9, 5, { name: data.npc.name, portrait: data.npc.portrait, roam: 0, lookIdx: 1, talk: () => E.npcSay(data.npc.name, data.npc.portrait, [...data.npc.lines, `Want the details? Check the board or the terminal.`]) });
+  } else if (kind === "club") {
+    s.name = data.name;
+    prop(s, 3, 1, "board", { solid: false, interTiles: [[3, 2]], interact: () => E.modal("club", data) });
+    prop(s, 6, 1, "frame", { solid: false, interTiles: [[6, 2]], interact: () => E.modal("photo", { src: data.photos[0] || "", caption: data.name }) });
+    prop(s, 10, 1, "frame", { solid: false, interTiles: [[10, 2]], color: "#f5b3b3", interact: () => E.modal("photo", { src: data.photos[1] || "", caption: data.name }) });
+    prop(s, 6, 4, "desk", { w: 3, interact: () => E.modal("club", data) });
+    sprite(s, 12, 8, "shelf_food", 0.6, true); sprite(s, 2, 8, "armchair", 1.1, true); sprite(s, 13, 3, "plant", 1.2, true);
+    npc(s, 7, 3, { name: data.npc.name, portrait: data.npc.portrait, roam: 0, lookIdx: 3, talk: () => E.npcSay(data.npc.name, data.npc.portrait, [`Welcome to ${data.name}!`, data.description, `Anandhu's role here: ${data.role}.`, data.events.length ? `Highlights: ${data.events.join(", ")}.` : ""].filter(Boolean)) });
+  } else if (kind === "museum") {
+    s.name = "Memory Museum";
+    P.memories.forEach((m, i) => prop(s, 2 + i * 3, 1, "frame", { solid: false, interTiles: [[2 + i * 3, 2]], color: ["#8fb8d8", "#f5b3b3", "#b3f5c8", "#f5e6a0", "#c9b3f5", "#a0e6f5"][i % 6], interact: () => E.modal("memory", m) }));
+    for (let i = 0; i < 4; i++) prop(s, 3 + i * 4, 6, "case", { color: "#7fd6ff", interact: () => E.modal("memories") });
+    npc(s, 9, 4, { name: "Curator", portrait: "av_43", roam: 0, lookIdx: 4, talk: () => E.npcSay("Curator", "av_43", ["Welcome to the Memory Museum.", "Each frame holds a moment from Anandhu's journey. The cases show the full timeline."]) });
+  } else if (kind === "hall") {
+    s.name = "Hall of Fame";
+    P.badges.forEach((b, i) => prop(s, 3 + i * 4, 3, "case", { color: b.color, interact: () => E.modal("badge", b) }));
+    rect(s, 2, 6, 15, 1, T.CARPET);
+    npc(s, 9, 7, { name: "Hall Keeper", portrait: "av_26", roam: 0, lookIdx: 6, talk: () => E.npcSay("Hall Keeper", "av_26", ["These are Anandhu's badges, earned like a gym champion.", "Take a look at each display case."]) });
+  } else if (kind === "friend") {
+    s.name = data.name + "'s House";
+    sprite(s, 2, 3, "bed", 1.2, true); sprite(s, 11, 6, "table_round", 0.8, true); sprite(s, 12, 2, "bookshelf", 1.1, true); sprite(s, 3, 8, "plant", 1.2, true);
+    prop(s, 7, 1, "frame", { solid: false, interTiles: [[7, 2]], interact: () => E.modal("photo", { src: "", caption: data.name }) });
+    npc(s, 7, 5, { name: data.name, portrait: data.portrait, roam: 0, lookIdx: 2, talk: () => E.friendTalk(data) });
+  }
+  return s;
+}
+
+export function buildUnderwater(E) {
+  const w = 40, h = 28; const s = makeScene("underwater", w, h, T.UWSAND);
+  s.underwater = true; s.music = "underwater"; s.name = "Under the Lake";
+  rect(s, 0, 0, w, 1, T.UWROCK); rect(s, 0, h - 1, w, 1, T.UWROCK); rect(s, 0, 0, 1, h, T.UWROCK); rect(s, w - 1, 0, 1, h, T.UWROCK);
+  for (let i = 0; i < 40; i++) { const x = 2 + Math.floor(hash(i, 2, 5) * (w - 4)), y = 4 + Math.floor(hash(2, i, 5) * (h - 6)); if (Math.abs(x - 20) > 3) set(s, x, y, T.UWROCK); }
+  s.spawn = [20, 3];
+  prop(s, 20, 2, "rope", { interact: () => E.surface(), label: "Surface" });
+  addObj(s, { kind: "prop", prop: "wreck", x: 4, y: 16, solidTiles: [0, 1, 2, 3, 4].flatMap((i) => [[4 + i, 16], [4 + i, 17]]) });
+  prop(s, 28, 20, "chest", { interact: () => E.chest() });
+  prop(s, 11, 22, "capsule", { interact: () => E.modal("memory", P.hiddenMemories[0]) });
+  prop(s, 35, 6, "bottle", { interact: () => E.secretBottle() });
+  for (let i = 0; i < 30; i++) { const x = 2 + Math.floor(hash(i, 9) * (w - 4)), y = 3 + Math.floor(hash(9, i) * (h - 5)); if (tileAt(s, x, y) === T.UWSAND && !s.solid.has(x + "," + y) && Math.abs(x - 20) + Math.abs(y - 3) > 3) addObj(s, { kind: "prop", prop: i % 3 ? "seaweed" : "coral", color: ["#ff7a8a", "#ffb347", "#c77dff"][i % 3], x, y, solidTiles: [] }); }
+  npc(s, 24, 10, { name: "Friendly Diver", portrait: "av_45", roam: 2, scuba: true, lookIdx: 2, talk: () => E.npcSay("Friendly Diver", "av_45", P.npcLines.diver) });
+  return s;
+}

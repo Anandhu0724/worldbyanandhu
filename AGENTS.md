@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- The game lives in `src/game/` (engine, world, art, audio, input, store) and React UI in `src/components/game/`; `/` renders it client-only via `ClientOnly` + `lazy` because it needs canvas, Web Audio and localStorage.
+- Game modules use `// @ts-nocheck`: they are dynamic canvas/game code where strict index typing adds noise without catching real bugs.
+- All portfolio content lives in `src/game/data/portfolio.ts`; UI and world read from it, never hard-code content elsewhere.
+- Sprites are uploaded with lovable-assets into `src/game/assets/*.asset.json` and looked up by key in `src/game/sprites.ts`; replacing art means swapping pointers, not game code.
+- Photos only render when listed in `availableImages` in the data file, so missing files show a placeholder instead of a 404.
+- The engine and React UI talk only through `src/game/store.ts` (external store) and `engineRef`.

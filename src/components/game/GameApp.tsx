@@ -1,0 +1,153 @@
+// @ts-nocheck
+import { useEffect, useRef, useState } from "react";
+import { store, useStore, defaultOutfit } from "@/game/store";
+import { loadSprites, portraitUrl } from "@/game/sprites";
+import { audio } from "@/game/audio";
+import { bindKeyboard } from "@/game/input";
+import { Engine } from "@/game/engine";
+import { engineRef } from "@/game/engineRef";
+import * as P from "@/game/data/portfolio";
+import { Dialogue } from "./Dialogue";
+import { Modals } from "./Modals";
+import { TouchControls } from "./Touch";
+import { CharPreview } from "./CharPreview";
+
+const useMedia = (q) => { const [m, setM] = useState(false); useEffect(() => { const mq = matchMedia(q); setM(mq.matches); const f = () => setM(mq.matches); mq.addEventListener("change", f); return () => mq.removeEventListener("change", f); }, [q]); return m; };
+
+export default function GameApp() {
+  const screen = useStore((s) => s.screen);
+  const [fromSave, setFromSave] = useState(false);
+  useEffect(() => {
+    const unlock = () => audio.init();
+    window.addEventListener("pointerdown", unlock); window.addEventListener("keydown", unlock);
+    loadSprites((p) => store.set({ loadProgress: p })).then(() => {
+      let saved = Engine.hasSave();
+      try { const d = JSON.parse(localStorage.getItem("anandhus-world-save-v1") || "null"); if (d?.settings) store.set({ settings: { ...store.get().settings, ...d.settings } }); } catch {}
+      store.set({ screen: "title", hasSave: saved });
+    });
+    return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); };
+  }, []);
+  useEffect(() => { if (screen === "title") audio.playMusic("village"); }, [screen]);
+  return (
+    <div className="fixed inset-0 overflow-hidden bg-background text-foreground">
+      {screen === "loading" && <Loading />}
+      {screen === "title" && <Title onStart={(s) => { setFromSave(s); store.set({ screen: s ? "game" : "create" }); }} />}
+      {screen === "create" && <Create onDone={() => { setFromSave(false); store.set({ screen: "game" }); }} />}
+      {screen === "game" && <GameScreen fromSave={fromSave} />}
+    </div>
+  );
+}
+
+function Loading() {
+  const p = useStore((s) => s.loadProgress);
+  return <div className="flex h-full flex-col items-center justify-center gap-6 p-6"><h1 className="text-center font-pixel text-lg leading-relaxed text-secondary sm:text-2xl">ANANDHU'S WORLD</h1><div className="h-6 w-72 max-w-full pixel-box bg-card p-0.5"><div className="h-full bg-primary transition-[width]" style={{ width: `${Math.round(p * 100)}%` }} /></div><p className="font-pixel text-[10px] text-muted">Loading the world… {Math.round(p * 100)}%</p></div>;
+}
+
+function Title({ onStart }) {
+  const hasSave = useStore((s) => s.hasSave);
+  return (
+    <div className="relative flex h-full flex-col items-center justify-center gap-8 overflow-hidden p-6">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,oklch(0.35_0.1_250),transparent_60%),radial-gradient(ellipse_at_bottom,oklch(0.35_0.12_150),transparent_60%)]" />
+      <div className="relative text-center">
+        <p className="mb-4 font-pixel text-[10px] text-accent">A PORTFOLIO ADVENTURE</p>
+        <h1 className="font-pixel text-3xl leading-tight text-secondary drop-shadow-[4px_4px_0_var(--color-primary)] sm:text-5xl">ANANDHU'S<br />WORLD</h1>
+        <p className="mx-auto mt-5 max-w-md text-lg text-muted">Explore the world of Anandhu Krishnan — his projects, clubs, memories and friends.</p>
+      </div>
+      <div className="relative flex w-64 flex-col gap-3">
+        <button autoFocus onClick={() => { audio.init(); audio.play("menu"); onStart(false); }} className="pixel-btn bg-primary px-4 py-3 font-pixel text-xs text-primary-foreground">NEW GAME</button>
+        {hasSave && <button onClick={() => { audio.init(); audio.play("menu"); onStart(true); }} className="pixel-btn bg-secondary px-4 py-3 font-pixel text-xs text-secondary-foreground">CONTINUE</button>}
+        <a href={P.contact.classic} target="_blank" rel="noopener noreferrer" className="pixel-btn bg-card px-4 py-2 text-center text-base text-card-foreground">Classic portfolio view ↗</a>
+      </div>
+      <p className="relative text-sm text-muted">Arrow keys / WASD to move · E to interact · Esc for menu</p>
+    </div>
+  );
+}
+
+function Create({ onDone }) {
+  const pl = useStore((s) => s.player);
+  const [name, setName] = useState(pl.name === "Traveler" ? "" : pl.name);
+  const setGender = (g) => { audio.play("menu"); store.set({ player: { ...pl, gender: g, outfit: defaultOutfit(g) } }); };
+  const start = (e) => { e.preventDefault(); store.set({ player: { ...store.get().player, name: name.trim().slice(0, 12) || "Traveler" } }); audio.play("jingle"); onDone(); };
+  return (
+    <div className="flex h-full items-center justify-center overflow-y-auto p-4">
+      <form onSubmit={start} className="w-full max-w-lg pixel-box bg-card p-5 text-card-foreground">
+        <h2 className="mb-4 text-center font-pixel text-sm">CREATE YOUR TRAINER</h2>
+        <div className="grid items-center gap-4 sm:grid-cols-[auto_1fr]">
+          <div className="mx-auto rounded border-4 border-border bg-[oklch(0.75_0.12_140)]"><CharPreview look={pl} size={3} /></div>
+          <div className="space-y-4">
+            <div><div className="mb-1 text-base">Are you a boy or a girl?</div><div className="flex gap-2">{["boy", "girl"].map((g) => <button type="button" key={g} onClick={() => setGender(g)} aria-pressed={pl.gender === g} className={"pixel-btn flex-1 px-3 py-2 text-lg capitalize " + (pl.gender === g ? "bg-secondary" : "bg-muted")}>{g}</button>)}</div></div>
+            <label className="block"><span className="mb-1 block text-base">Your name</span><input autoFocus value={name} maxLength={12} onChange={(e) => setName(e.target.value)} placeholder="Traveler" className="w-full rounded border-4 border-border bg-muted px-3 py-2 text-lg outline-hidden focus:border-primary" /><span className="text-sm text-muted-foreground">{name.length}/12</span></label>
+          </div>
+        </div>
+        <button type="submit" className="mt-5 w-full pixel-btn bg-primary px-4 py-3 font-pixel text-xs text-primary-foreground">START ADVENTURE</button>
+      </form>
+    </div>
+  );
+}
+
+function GameScreen({ fromSave }) {
+  const cvs = useRef<HTMLCanvasElement>(null); const wrap = useRef<HTMLDivElement>(null);
+  const touch = useMedia("(pointer: coarse)");
+  const portrait = useMedia("(orientation: portrait)");
+  const showControls = useStore((s) => s.settings.showControls);
+  const [tip, setTip] = useState(false);
+  const [deskCtl, setDeskCtl] = useState(false);
+  useEffect(() => {
+    const e = new Engine(cvs.current); engineRef.current = e;
+    if (import.meta.env.DEV) (window as any).__aw = e;
+    const ro = new ResizeObserver(() => e.resize()); ro.observe(wrap.current); e.resize();
+    const unbind = bindKeyboard(() => { const a = document.activeElement; return !!a && (a.tagName === "INPUT" || a.tagName === "SELECT" || a.tagName === "TEXTAREA"); });
+    const kon = (ev) => e.checkKonami(ev.code); window.addEventListener("keydown", kon);
+    const unload = () => e.save(); window.addEventListener("pagehide", unload);
+    e.start(fromSave);
+    const prevent = (ev) => ev.preventDefault();
+    cvs.current.addEventListener("touchmove", prevent, { passive: false });
+    return () => { ro.disconnect(); unbind(); window.removeEventListener("keydown", kon); window.removeEventListener("pagehide", unload); e.destroy(); engineRef.current = null; };
+  }, []);
+  useEffect(() => { if (touch && portrait) { setTip(true); const t = setTimeout(() => setTip(false), 5000); return () => clearTimeout(t); } setTip(false); }, [touch, portrait]);
+  const docked = touch && portrait && showControls;
+  return (
+    <div className="flex h-full flex-col">
+      <div ref={wrap} className="relative min-h-0 flex-1 select-none">
+        <canvas ref={cvs} className="game-canvas absolute inset-0 h-full w-full" />
+        <Hud />
+        <Dialogue />
+        <Modals />
+        {touch && showControls && !docked && <TouchControls docked={false} />}
+        <button onClick={() => (touch ? store.set((s) => ({ settings: { ...s.settings, showControls: !s.settings.showControls } })) : setDeskCtl((v) => !v))} className="pointer-events-auto absolute left-2 top-[7.25rem] z-20 pixel-btn sm:top-[4.25rem] bg-panel px-2 py-0.5 text-xs text-panel-foreground sm:left-3">🎮 {(touch ? showControls : deskCtl) ? "Hide" : "Show"} controls</button>
+        {!touch && deskCtl && <TouchControls docked={false} />}
+        {tip && <button onClick={() => { setTip(false); try { document.documentElement.requestFullscreen?.().catch(() => {}); screen.orientation?.lock?.("landscape").catch(() => {}); } catch {} }} className="absolute inset-x-4 top-24 z-50 pixel-box bg-card p-3 text-center text-base text-card-foreground">📱 Landscape gives you a bigger view. Rotate your phone for the best experience.<span className="block text-sm text-muted-foreground">Tap to dismiss</span></button>}
+      </div>
+      {docked && <div className="h-[34vh] min-h-48 shrink-0 border-t-4 border-border bg-[oklch(0.2_0.04_270)]"><TouchControls docked /></div>}
+    </div>
+  );
+}
+
+function Hud() {
+  const pl = useStore((s) => s.player); const zone = useStore((s) => s.zone); const banner = useStore((s) => s.banner); const toasts = useStore((s) => s.toasts);
+  const hud = useStore((s) => s.hud); const muted = useStore((s) => s.settings.muted);
+  const mini = useRef<HTMLCanvasElement>(null);
+  useEffect(() => { const id = setInterval(() => { if (mini.current && engineRef.current) engineRef.current.renderMinimap(mini.current); }, 500); return () => clearInterval(id); }, []);
+  const nav = [["About", "about"], ["Projects", "projects"], ["Clubs", "clubs"], ["Memories", "memories"], ["Badges", "badges"], ["Friends", "friends"], ["GitHub", "repos"], ["Contact", "contact"]];
+  const go = (t) => { audio.play("page"); store.set({ modal: { type: t }, dialogue: null }); };
+  return (
+    <div className="pointer-events-none absolute inset-0 z-10">
+      <div className="pointer-events-auto absolute left-2 top-2 flex max-w-[calc(100%-1rem)] items-center gap-2 pixel-box bg-panel p-1.5 pr-3 text-panel-foreground sm:left-3 sm:top-3 sm:max-w-sm">
+        <img src={portraitUrl(P.profile.portrait)} alt="" className="h-10 w-10 shrink-0 rounded border-2 border-border object-cover" />
+        <div className="min-w-0"><div className="truncate font-pixel text-[9px]">{pl.name}</div><div className="hidden truncate text-xs text-muted sm:block">Exploring the world of Anandhu Krishnan</div><div className="truncate text-sm text-secondary">📍 {zone}</div></div>
+      </div>
+      <nav aria-label="DevNav" className="pointer-events-auto absolute right-2 top-16 flex max-w-[calc(100%-1rem)] gap-1 overflow-x-auto pixel-box bg-panel p-1 text-panel-foreground sm:right-3 sm:top-3 sm:max-w-[72%] sm:flex-wrap sm:justify-end">
+        {nav.map(([l, t]) => <button key={t} onClick={() => go(t)} className="shrink-0 rounded px-2 py-1 text-sm hover:bg-white/15">{l}</button>)}
+        <a href={P.contact.classic} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded bg-secondary px-2 py-1 text-sm text-secondary-foreground">Classic View ↗</a>
+        <button onClick={() => go("map")} className="shrink-0 rounded px-2 py-1 text-sm hover:bg-white/15" aria-label="Map">🗺</button>
+        <button onClick={() => go("menu")} className="shrink-0 rounded px-2 py-1 text-sm hover:bg-white/15" aria-label="Menu">☰</button>
+        <button onClick={() => { const s = store.get().settings; const n = { ...s, muted: !s.muted }; store.set({ settings: n }); audio.setVolumes(n); }} className="shrink-0 rounded px-2 py-1 text-sm hover:bg-white/15" aria-label={muted ? "Unmute" : "Mute"}>{muted ? "🔇" : "🔊"}</button>
+      </nav>
+      <button onClick={() => go("map")} className="pointer-events-auto absolute right-3 top-32 hidden overflow-hidden pixel-box bg-panel sm:block" aria-label="Open map"><canvas ref={mini} width={120} height={90} className="game-canvas block h-[90px] w-[120px]" /></button>
+      {banner && <div key={banner} className="absolute left-1/2 top-0 -translate-x-1/2 animate-banner pixel-box bg-card px-6 py-2 font-pixel text-[10px] text-card-foreground sm:text-xs">{banner}</div>}
+      {hud.underwater && <div className="pointer-events-auto absolute left-3 top-28 flex items-center gap-2 pixel-box bg-panel p-2 text-panel-foreground"><span className="text-sm">O₂</span><div className="h-3 w-28 rounded bg-black/40"><div className="h-full rounded bg-accent transition-[width]" style={{ width: `${hud.oxygen * 100}%` }} /></div><button onClick={() => engineRef.current?.surface()} className="pixel-btn bg-accent px-2 text-sm text-accent-foreground">Surface ⬆</button></div>}
+      {(hud.mode !== "walk") && <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded bg-panel px-3 py-1 text-sm text-panel-foreground">{{ bike: "🚲 Cycling", surf: "🏄 Surfing", climb: "🧗 Climbing", scuba: "🤿 Diving" }[hud.mode]}</div>}
+      <div className="absolute left-1/2 top-14 flex -translate-x-1/2 flex-col items-center gap-2">{toasts.map((t) => <div key={t.id} className="animate-toast pixel-box bg-card px-4 py-1.5 text-base text-card-foreground">{t.text}</div>)}</div>
+    </div>
+  );
+}
