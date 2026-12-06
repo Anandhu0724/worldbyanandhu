@@ -1,4 +1,5 @@
 # Current tasks
+- [x] Remove the bus and pictured mismatched buildings; fix movement jitter and verify desktop/mobile.
 - [x] Group 1–3: bounded weather, lighting, wildlife, companion and Chaya Kada conversations; verify saves/mobile.
 - [x] Group 4–6: Kerala landmarks, tea orders/newspaper, secrets, fishing and local mini-games; verify routes/rewards.
 - [x] Group 7–9: photo mode, camera feel, quest navigation and performance safeguards; final desktop/mobile verification.

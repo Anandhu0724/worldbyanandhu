@@ -37,6 +37,7 @@ export const store = {
   get: () => state,
   set(p: Partial<State> | ((s: State) => Partial<State>)) {
     const patch = typeof p === "function" ? p(state) : p;
+    if (!Object.keys(patch).some((key) => !Object.is(state[key], patch[key]))) return;
     state = { ...state, ...patch };
     subs.forEach((f) => f());
   },

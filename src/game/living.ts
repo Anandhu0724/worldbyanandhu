@@ -48,7 +48,6 @@ export class LivingWorld {
     const e=this.E,p=e.player,s=store.get(),v=e.viewSize(),cx=e.cam.x,cy=e.cam.y;const low=s.settings.lowGraphics,rm=s.settings.reducedMotion;const tm=rm?0:t;
     if(e.scene.outdoor){
       if(this.season==='onam'&&Math.hypot(p.x-58,p.y-48)<20){for(let ring=5;ring>0;ring--){g.strokeStyle=[INK.pink,INK.light,INK.roof,INK.green,INK.paper][ring-1];g.lineWidth=5;g.beginPath();g.arc(58*32,48*32,ring*6,0,7);g.stroke();}for(const b of e.over.objects.filter(o=>o.kind==='building'&&Math.hypot(o.x-p.x,o.y-p.y)<15)){for(let i=0;i<b.w*3;i++){g.fillStyle=i%2?INK.light:INK.pink;g.fillRect(b.x*32+i*10,b.y*32+10+Math.sin(i)*3,3,5);}}}
-      const bx=(t*22)%(102*32)+3*32,stop=62*32;const busX=(Math.floor(t/25)%2===0&&Math.abs(bx-stop)<80)?stop:bx;if(Math.abs(busX-cx)<v.w+100){g.fillStyle=INK.teal;g.fillRect(busX,46*32,88,24);g.fillStyle=INK.paper;g.fillRect(busX+5,46*32+3,70,10);g.fillStyle=INK.dark;g.fillRect(busX+12,46*32+21,10,7);g.fillRect(busX+66,46*32+21,10,7);}
       if(s.settings.pet!=='none'){const x=this.pet.x*32,y=this.pet.y*32;g.fillStyle=s.settings.pet==='dog'?INK.edge:INK.dark;g.fillRect(x+5,y+19,20,9);g.fillRect(x+20,y+13,9,10);g.fillRect(x+23,y+10,3,5);g.fillRect(x+6,y+27,3,5);g.fillRect(x+21,y+27,3,5);g.fillRect(x+1,y+15,4,10);if(this.rain>.2){g.fillStyle=INK.teal;g.fillRect(x+5,y+19,18,5);}}
       if(!low){
         // Draw foliage tops again after the player; nearby tops fade, trunks stay solid.

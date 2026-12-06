@@ -48,3 +48,4 @@ use the editor.
 - Fictional Chaya dialogue is editable in `src/data/banter.js`; personal facts and owner updates still come only from portfolio data so village humour cannot invent biography.
 - Share explicit effect budgets, reuse visible objects for overhead rendering, and disable costly effects in Low Graphics to keep mobile rendering bounded.
 - Mini-game rules are pure browser-safe helpers with concrete regression tests so UI changes cannot change rewards or puzzle outcomes silently.
+- Camera smoothing uses elapsed render time and held-direction look-ahead; store notifications skip unchanged patches to avoid refresh-rate differences and unnecessary UI work.

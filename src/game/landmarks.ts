@@ -11,7 +11,6 @@ export function installLandmarks(s, E, addObj, lookFor) {
   place(53,50,'tea',{w:5,interTiles:[[57,50],[58,50]],interact:()=>E.modal('chaya'),label:"Anandhu's Chaya Kada"});
   place(53,54,'bench',{w:2,cat:true,interact:()=>E.living?.sit('chaya')});
   place(57,54,'bench',{w:2,interact:()=>E.living?.sit('chaya')});
-  place(62,48,'busstop',{solid:false,interact:()=>E.say({speaker:'Village bus stop',pages:['Tea Hills - Campus Quarter - Lake Dock. Next bus: soon. This is a fictional village timetable.']})});
   regulars.forEach((r,i)=>addObj(s,{kind:'npc',x:r.seat[0],y:r.seat[1],fx:r.seat[0],fy:r.seat[1],hx:r.seat[0],hy:r.seat[1],dir:0,frame:0,look:lookFor(i),voice:{pitch:r.pitch,rate:1},name:r.name,roam:0,regular:r.id,solidTiles:[],talk:()=>E.modal('chaya-talk',r)}));
   place(60,50,'newspaper',{solid:false,interact:()=>E.modal('newspaper'),symbol:'N'});
   place(61,50,'radio',{solid:false,interact:()=>E.modal('radio'),symbol:'R'});
@@ -27,9 +26,6 @@ export function installLandmarks(s, E, addObj, lookFor) {
   place(24,22,'ruin',{w:2,interact:()=>E.enterInterior('ruin'),label:'Old ruin'});
   place(40,23,'dam',{w:4,solid:false,interact:()=>E.say({speaker:'Dam viewpoint',pages:['Rain gathered in the hills feeds rivers and reservoirs.', 'Elam Sahayi is Anandhu\'s AI-vision-assisted cardamom rover concept.']})});
   place(42,22,'telescope',{solid:false,interact:()=>E.modal('stack'),symbol:'O'});
-  place(20,43,'library',{w:3,interact:()=>E.modal('memories'),label:'LIBRARY'});
-  place(14,54,'church',{w:3,solid:false,label:'CHURCH'});
-  place(38,54,'temple',{w:3,solid:false,label:'TEMPLE'});
   place(70,42,'market',{w:2,solid:false,interact:()=>E.modal('collection'),label:'Spice stall'});
   place(87,75,'boat',{w:3,solid:false});
   place(76,25,'shed',{w:3,interact:()=>E.modal('projects'),label:'CARDAMOM'});

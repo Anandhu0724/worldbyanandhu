@@ -6,7 +6,7 @@ import { audio } from "./audio";
 import { input, pollGamepad } from "./input";
 import { store, toast, fill } from "./store";
 import { worldTime } from "./worldTime";
-import { slowFrameDuration, shouldOfferLowGraphics } from "./performance";
+import { slowFrameDuration, shouldOfferLowGraphics, smoothingFactor, cameraDirection } from "./performance";
 import { releasePhotos } from "./photos";
 import { LivingWorld } from "./living";
 import { drawLiving } from "./livingArt";
@@ -105,7 +105,7 @@ export class Engine {
     let dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
     this.acc += dt; const step = 1 / 60;
     while (this.acc >= step) { this.update(step); this.acc -= step; }
-    this.render();
+    this.render(dt);
   }
 
   // ---------------- update ----------------
@@ -376,16 +376,18 @@ export class Engine {
     for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const x = cx * 16 + i, y = cy * 16 + j; if (x >= s.w || y >= s.h) continue; const t = tileAt(s, x, y); if (s.underwater && t === T.UWSAND) continue; drawTile(g, t, i * TS, j * TS, x, y, { n: tileAt(s, x, y - 1), s: tileAt(s, x, y + 1), w: tileAt(s, x - 1, y), e: tileAt(s, x + 1, y) }, s.depth[y * s.w + x]); }
     this.chunks.set(k, c); return c;
   }
-  render() {
+  render(elapsed = 1 / 60) {
     const targetZoom = (this.baseZoom || this.zoom) * (this.living.sitting ? 1.12 : store.get().dialogue ? 1.05 : this.player.mode === "bike" || this.player.y < 8 && this.scene.outdoor ? .88 : 1);
-    this.zoom += (targetZoom - this.zoom) * .06;
+    this.zoom += (targetZoom - this.zoom) * smoothingFactor(.06, elapsed);
     const g = this.ctx, s = this.scene, p = this.player, z = this.zoom; const v = this.viewSize();
     // smooth camera
-    const ahead = p.moving && !store.get().photoMode ? DIRS[p.dir] : [0,0];
+    const lookDirection = !this.paused() ? cameraDirection(p.moving, p.dir, input.dir()) : -1;
+    const ahead = DIRS[lookDirection] || [0,0];
     const focus=this.living.sitting?this.over.objects.find(o=>o.regular===(this.living.activeIds[this.living.seat]||'master')):null;
     const fly=this.living.intro>0&&!store.get().modal ? {x:(57+Math.sin((6-this.living.intro)*.8)*22)*TS,y:(44-Math.sin((6-this.living.intro)*.5)*22)*TS}:null;
     const tx = (fly?.x||focus?.x*TS||p.px) + 16 + ahead[0]*24 + (this.photoPan?.x || 0) - v.w / 2, ty = (fly?.y||focus?.y*TS||p.py) + 16 + ahead[1]*24 + (this.photoPan?.y || 0) - v.h / 2; const rm = store.get().settings.reducedMotion;
-    this.cam.x += (tx - this.cam.x) * (rm ? 1 : 0.18); this.cam.y += (ty - this.cam.y) * (rm ? 1 : 0.18); this.clampCam();
+    const follow = rm ? 1 : smoothingFactor(.18, elapsed);
+    this.cam.x += (tx - this.cam.x) * follow; this.cam.y += (ty - this.cam.y) * follow; this.clampCam();
     let cx = this.cam.x, cy = this.cam.y;
     if (this.shake > 0 && !rm) { cx += (Math.random() - 0.5) * 4; cy += (Math.random() - 0.5) * 4; }
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = s.underwater ? "#0d3550" : "#0b1020"; g.fillRect(0, 0, this.canvas.width, this.canvas.height);

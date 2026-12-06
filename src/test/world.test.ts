@@ -9,6 +9,12 @@ const engine = () => ({
 });
 
 describe("connected world", () => {
+  it("omits the rejected bus stop and flat library, church and temple additions", () => {
+    const s = buildOverworld(engine());
+    for (const art of ["busstop", "library", "church", "temple"]) {
+      expect(s.objects.some((o) => o.kind === "living" && o.art === art)).toBe(false);
+    }
+  });
   it("keeps the direct village-to-memory gate open in both directions without equipment", () => {
     const s = buildOverworld(engine());
     for (const x of [60, 61]) for (let y = 54; y <= 59; y++) {
