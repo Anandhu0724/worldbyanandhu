@@ -7,7 +7,6 @@ import { bindKeyboard } from "@/game/input";
 import { Engine } from "@/game/engine";
 import { engineRef } from "@/game/engineRef";
 import * as P from "@/game/data/portfolio";
-import titleBg from "@/game/assets/title-bg.png.asset.json";
 import { Dialogue } from "./Dialogue";
 import { Modals } from "./Modals";
 import { TouchControls } from "./Touch";
@@ -18,8 +17,7 @@ import { WorldOverlay } from "./WorldOverlay";
 import { LivingOverlay } from "./Enhancements";
 import { TitleAtmosphere } from "./TitleAtmosphere";
 import { mergeWorldSettings } from "@/game/enhancementRules";
-import frameAsset from '@/game/assets/rpg-panel.png.asset.json';
-import portraitFrameAsset from '@/game/assets/rpg-panel.png.asset.json';
+const frameAsset = "/game-assets/rpg-panel.png";
 
 const useMedia = (q) => { const [m, setM] = useState(false); useEffect(() => { const mq = matchMedia(q); setM(mq.matches); const f = () => setM(mq.matches); mq.addEventListener("change", f); return () => mq.removeEventListener("change", f); }, [q]); return m; };
 
@@ -40,7 +38,7 @@ export default function GameApp() {
   }, []);
   useEffect(() => { if (screen === "title") audio.playMusic("village"); }, [screen]);
   return (
-    <div className="rpg-interface fixed inset-0 overflow-hidden bg-background text-foreground" style={{ '--rpg-frame': `url(${frameAsset.url})`, '--rpg-portrait-frame': `url(${portraitFrameAsset.url})` }}>
+    <div className="rpg-interface fixed inset-0 overflow-hidden bg-background text-foreground" style={{ '--rpg-frame': `url(${frameAsset})`, '--rpg-portrait-frame': `url(${frameAsset})` }}>
       {screen === "loading" && <Loading />}
       {screen === "title" && <Title onStart={(s) => { setFromSave(s); store.set({ screen: s ? "game" : "create" }); }} />}
       {screen === "create" && <Create onDone={() => { setFromSave(false); store.set({ screen: "game" }); }} />}
@@ -58,7 +56,7 @@ function Title({ onStart }) {
   const hasSave = useStore((s) => s.hasSave);
   return (
     <div className="relative flex h-full flex-col items-center justify-center gap-8 overflow-hidden p-6">
-      <img src={titleBg.url} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover [image-rendering:pixelated]" /><div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,oklch(0.15_0.05_250/0.55),oklch(0.12_0.04_250/0.75))]" />
+      <img src="/game-assets/title-bg.png" alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover [image-rendering:pixelated]" /><div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,oklch(0.15_0.05_250/0.55),oklch(0.12_0.04_250/0.75))]" />
       <TitleAtmosphere />
       <div className="relative text-center">
         <p className="mb-4 font-pixel text-[10px] text-accent">A PORTFOLIO ADVENTURE</p>

@@ -1,4 +1,3 @@
-import officialProfile from "../assets/anandhu-official-profile.jpeg.asset.json";
 // TODO: all [placeholder] fields require owner input. Never invent missing facts.
 // All portfolio content lives here. Edit freely. Anything marked [placeholder] still needs real info.
 export const profile = {
@@ -10,7 +9,7 @@ export const profile = {
     "He builds full-stack web apps, leads open-source and student communities, and loves turning ideas into things people can use.",
   ],
   funFact: "[placeholder] Add a fun fact about Anandhu here.",
-  portrait: officialProfile.url,
+  portrait: "/game-assets/anandhu-official-profile.jpeg",
 };
 
 export const techStack = [

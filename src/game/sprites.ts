@@ -4,7 +4,7 @@ const pointers = import.meta.glob("./assets/*.png.asset.json", { eager: true, im
 export const spriteUrls: Record<string, string> = {};
 for (const [path, p] of Object.entries(pointers)) {
   const key = path.replace("./assets/", "").replace(".png.asset.json", "");
-  spriteUrls[key] = p.url;
+  spriteUrls[key] = `/game-assets/${key}.png`;
 }
 Object.assign(spriteUrls, {
   pack_summer_house: "/game-art/pack-summer-house.png",
