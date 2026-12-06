@@ -61,7 +61,7 @@ class AudioManager {
   setUnderwater(on: boolean) { if (this.ctx) this.filter.frequency.setTargetAtTime(on ? 650 : 20000, this.ctx.currentTime, 0.3); }
 
   tone(freq: number, dur: number, type: OscillatorType = "square", vol = 0.2, bus = this.sfx, when = 0, slide = 0, pan = 0) {
-    if (!this.ctx) return; const c = this.ctx; const t = c.currentTime + when;
+    if (!this.ctx || !(vol > 0)) return; const c = this.ctx; const t = c.currentTime + when;
     const o = c.createOscillator(); const g = c.createGain(); o.type = type; o.frequency.setValueAtTime(freq, t);
     if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
