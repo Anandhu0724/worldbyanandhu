@@ -22,8 +22,8 @@ export function installLandmarks(s, E, addObj, lookFor) {
   place(82,77,'fishing',{solid:false,interact:()=>E.modal('activity',{kind:'fishing'}),symbol:'F'});
   place(69,46,'race',{solid:false,interact:()=>E.living?.startRace('bike'),symbol:'>'});
   place(103,27,'race',{solid:false,interact:()=>E.living?.startRace('surf'),symbol:'>'});
-  place(109,32,'cave',{w:2,interact:()=>E.enterInterior('cave'),label:'Waterfall cave'});
-  place(24,22,'ruin',{w:2,interact:()=>E.enterInterior('ruin'),label:'Old ruin'});
+  place(109,32,'cave',{kind:'sprite',img:'rock_big2',s:1.1,w:2,interact:()=>E.enterInterior('cave'),label:'Waterfall cave'});
+  place(24,22,'ruin',{kind:'sprite',img:'stairs',s:1.2,w:2,interact:()=>E.enterInterior('ruin'),label:'Old ruin'});
   place(40,23,'dam',{w:4,solid:false,interact:()=>E.say({speaker:'Dam viewpoint',pages:['Rain gathered in the hills feeds rivers and reservoirs.', 'Elam Sahayi is Anandhu\'s AI-vision-assisted cardamom rover concept.']})});
   place(42,22,'telescope',{solid:false,interact:()=>E.modal('stack'),symbol:'O'});
   place(70,42,'market',{w:2,solid:false,interact:()=>E.modal('collection'),label:'Spice stall'});

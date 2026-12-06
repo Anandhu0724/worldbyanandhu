@@ -49,12 +49,13 @@ function Btn({ k, label, className = "", onTap }: any) {
 }
 export function TouchControls({ docked }: { docked: boolean }) {
   const canBike = useStore((s) => s.hud.canBike); const under = useStore((s) => s.hud.underwater);
+  const canDive = useStore((s) => s.hud.canDive);
   return (
     <div className={docked ? "flex h-full items-center justify-between px-4" : "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between p-4"}>
       <div className="pointer-events-auto"><DPad /></div>
       <div className="pointer-events-auto grid grid-cols-2 items-center gap-3">
         <Btn label="☰" className="h-11 w-11 bg-panel text-xs" onTap={() => store.set({ modal: { type: "menu" } })} />
-        {under ? <Btn label="⬆" className="h-11 w-11 bg-accent/80 text-xs" onTap={() => engineRef.current?.surface()} /> : canBike ? <Btn label="🚲" className="h-11 w-11 bg-panel text-sm" onTap={() => engineRef.current?.toggleBike()} /> : <span />}
+        {under ? <Btn label="⬆" className="h-11 w-11 bg-accent/80 text-xs" onTap={() => engineRef.current?.surface()} /> : canDive ? <Btn label="🤿" className="h-11 w-11 bg-accent/80 text-sm" onTap={() => engineRef.current?.askDive()} /> : canBike ? <Btn label="🚲" className="h-11 w-11 bg-panel text-sm" onTap={() => engineRef.current?.toggleBike()} /> : <span />}
         <Btn k="b" label="B" className="h-16 w-16 bg-accent/80 text-sm" />
         <Btn k="a" label="A" className="h-16 w-16 -translate-y-4 bg-primary/85 text-sm" />
       </div>

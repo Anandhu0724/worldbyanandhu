@@ -49,3 +49,6 @@ use the editor.
 - Share explicit effect budgets, reuse visible objects for overhead rendering, and disable costly effects in Low Graphics to keep mobile rendering bounded.
 - Mini-game rules are pure browser-safe helpers with concrete regression tests so UI changes cannot change rewards or puzzle outcomes silently.
 - Camera smoothing uses elapsed render time and held-direction look-ahead; store notifications skip unchanged patches to avoid refresh-rate differences and unnecessary UI work.
+- Full sprite bounds drive visibility; door corridors are reserved before scenery so art and accessible entrances stay consistent.
+- Scene-qualified interior returns and a separate surface return preserve dive-only interiors; companion terrain checks and access rules stay in browser-safe helpers with regression tests.
+- Uploaded UI frames use shared CSS asset variables, and single-row street animal animations use a shared renderer for wildlife and pets.

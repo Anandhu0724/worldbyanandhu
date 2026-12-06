@@ -182,6 +182,23 @@
   border-radius: 4px;
   &:active { transform: translateY(2px); }
 }
+.rpg-interface .pixel-box {
+  border-width: 8px;
+  border-style: solid;
+  border-image-source: var(--rpg-frame);
+  border-image-slice: 5;
+  border-image-repeat: stretch;
+  border-radius: 0;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+.rpg-interface img.object-cover:not(.absolute) {
+  border: 6px solid var(--color-border);
+  border-image-source: var(--rpg-portrait-frame);
+  border-image-slice: 5;
+  border-image-repeat: stretch;
+  border-radius: 0;
+}
 @keyframes blink-arrow { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @utility animate-blink { animation: blink-arrow 0.8s steps(1) infinite; }
 @keyframes banner-in { 0% { transform: translateY(-120%); } 15%, 85% { transform: translateY(0); } 100% { transform: translateY(-120%); } }

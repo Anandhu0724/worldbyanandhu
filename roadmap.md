@@ -1,4 +1,8 @@
 # Current tasks
+- [x] Audit all house doors, district paths and interiors; fix fence access and early building disappearance.
+- [x] Replace plain portal scenery and apply uploaded RPG frames, street animals and bridges.
+- [x] Add visible diving controls, underwater scenery and a dive-only chapel with a safe return journey.
+- [x] Keep companions on dry outdoor ground; verify rules, desktop and mobile flows.
 - [x] Remove the bus and pictured mismatched buildings; fix movement jitter and verify desktop/mobile.
 - [x] Group 1–3: bounded weather, lighting, wildlife, companion and Chaya Kada conversations; verify saves/mobile.
 - [x] Group 4–6: Kerala landmarks, tea orders/newspaper, secrets, fishing and local mini-games; verify routes/rewards.

@@ -4,6 +4,7 @@ import { store, useStore } from "@/game/store";
 import { audio } from "@/game/audio";
 import { guardInput } from "@/game/input";
 import { portraitUrl } from "@/game/sprites";
+import { Button } from '@/components/ui/button';
 
 export function Dialogue() {
   const d = useStore((s) => s.dialogue);
@@ -60,20 +61,20 @@ export function Dialogue() {
       {showChoices && (
         <div className="mb-2 ml-auto w-fit min-w-48 pixel-box bg-card p-2 text-card-foreground" role="listbox" aria-label="Choices">
           {d.choices.map((c, i) => (
-            <button key={c.label} role="option" aria-selected={sel === i} onMouseEnter={() => setSel(i)} onClick={() => { setSel(i); guardInput(); audio.play("menu"); store.set({ dialogue: null }); c.action(); }} className={"flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-base " + (sel === i ? "bg-secondary" : "")}>
+            <Button variant="ghost" key={c.label} role="option" aria-selected={sel === i} onMouseEnter={() => setSel(i)} onClick={() => { setSel(i); guardInput(); audio.play("menu"); store.set({ dialogue: null }); c.action(); }} className={"flex h-auto w-full justify-start gap-2 whitespace-normal rounded px-2 py-1.5 text-left font-body text-base " + (sel === i ? "bg-secondary" : "")}>
               <span className={"w-3 " + (sel === i ? "" : "opacity-0")}>▶</span>{c.label}
-            </button>
+            </Button>
           ))}
         </div>
       )}
-      <button type="button" onClick={advance} className={"flex w-full items-start gap-3 pixel-box p-3 text-left sm:p-4 " + (hc ? "bg-black text-white" : "bg-card text-card-foreground")} aria-live="polite">
+      <Button variant="ghost" type="button" onClick={advance} className={"flex h-auto w-full items-start gap-3 whitespace-normal pixel-box p-3 text-left font-body sm:p-4 " + (hc ? "bg-background text-foreground" : "bg-card text-card-foreground")} aria-live="polite">
         {d.portrait && <img src={portraitUrl(d.portrait)} alt="" className="hidden h-16 w-16 shrink-0 rounded border-2 border-border bg-muted object-cover sm:block sm:h-20 sm:w-20" />}
         <div className="min-w-0 flex-1">
           <div className={"mb-1 font-pixel text-[10px] sm:text-xs " + (hc ? "text-yellow-300" : "text-primary")}>{d.speaker}</div>
           <p className="min-h-[3.2em] text-lg leading-snug sm:text-xl">{text.slice(0, shown)}</p>
         </div>
         {done && !showChoices && <span className="animate-blink self-end text-primary">▼</span>}
-      </button>
+      </Button>
     </div>
   );
 }

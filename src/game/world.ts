@@ -64,11 +64,14 @@ function building(s, x, y, sc, opts) {
   const w = Math.ceil((146 * sc) / 32), h = Math.ceil((127 * sc) / 32);
   const door = [x + Math.floor((96 * sc) / 32), y + h - 1];
   const solidTiles = [];
-  for (let j = y + Math.floor(h * 0.3); j < y + h; j++) for (let i = x; i < x + w; i++) solidTiles.push([i, j]);
+  for (let j = y + Math.floor(h * 0.3); j < y + h; j++) for (let i = x; i < x + w; i++) { solidTiles.push([i, j]); if ([T.FENCE,T.HEDGE].includes(tileAt(s,i,j))) set(s,i,j,T.GRASS); }
   reserve(s, x - 1, y - 1, w + 2, h + 3);
   const o = addObj(s, { kind: "building", x, y, s: sc, w, h, door, solidTiles, interTiles: [door], ...opts });
-  // path tile in front of door
-  set(s, door[0], door[1] + 1, tileAt(s, door[0], door[1] + 1) === T.ROAD ? T.ROAD : T.PATH);
+  // Open a real approach through boundary fences, not a single isolated tile.
+  for (let j = door[1] + 1; j <= door[1] + 3; j++) {
+    set(s, door[0], j, tileAt(s, door[0], j) === T.ROAD ? T.ROAD : T.PATH);
+    reserve(s, door[0], j, 1, 1);
+  }
   return o;
 }
 
@@ -256,8 +259,9 @@ export function buildOverworld(E) {
   { const [x, y] = findFree(s, 112, 3); reserve(s, x, y, 1, 1); addObj(s, { kind: "item", x, y, id: "summit-star", label: "Summit Star", color: "#ffd23f" }); }
   prop(s, 114, 40, "sign", { glow: true, interact: () => E.say({ speaker: "Hidden Signpost", pages: ["You found a secret! Anandhu loves people who explore every corner.", "Psst... try the Konami code."] }) });
 
-  // animals
-  [["a_sheep", 54, 51], ["a_lamb", 56, 53], ["a_chick", 57, 50], ["a_rooster", 20, 72], ["a_piglet", 40, 75], ["a_calf", 30, 82], ["a_sheep", 18, 80]].forEach(([k, x, y]) => addObj(s, { kind: "animal", img: k, big: k === "a_calf", x, y, fx: x, fy: y, hx: x, hy: y, dir: 0, frame: 0, solidTiles: [] }));
+  // Street companions use the owner's original animation sheets.
+  [["dog", 54, 51], ["cat", 56, 53], ["bird", 57, 50], ["bird", 20, 72], ["cat", 40, 75], ["dog", 30, 82], ["rat", 18, 80]].forEach(([street, x, y]) => addObj(s, { kind: "animal", street, x, y, fx: x, fy: y, hx: x, hy: y, dir: 0, frame: 0, solidTiles: [] }));
+  for (const y of [46, 61]) sprite(s, 105, y, 'woodland_bridge', 0.72, false, { floor: true, x: 103.9, y: y - 0.25 });
 
   // decorations: rocks, bushes, mushrooms
   for (let i = 0; i < 160; i++) { const x = Math.floor(hash(i, 3, 31) * W), y = Math.floor(hash(3, i, 31) * H); const t = tileAt(s, x, y); if ((t === T.GRASS || t === T.FLOWER || t === T.DARK || t === T.ROCK) && !s.reserved[idx(s, x, y)] && freeAround(s, x, y)) { const k = ["bush", "bush_small", "rock_small", "mushrooms", "stump", "log", "rock_med", "bush_apple"][i % 8]; s.reserved[idx(s, x, y)] = 1; sprite(s, x, y, k, 1, !["mushrooms", "bush_small"].includes(k)); } }
@@ -300,7 +304,13 @@ export function buildInterior(E, kind, data) {
   rect(s, cx, 4, 1, 6, T.CARPET);
   const say = (sp, pt, pages, extra = {}) => E.say({ speaker: sp, portrait: pt, pages, ...extra });
   const look = (i) => lookFor(i);
-  if (kind === "cave" || kind === "ruin") {
+  if (kind === "chapel") {
+    s.name = 'Sunken Chapel'; s.music = 'underwater';
+    rect(s,cx,4,1,6,T.FLOOR);
+    for(const y of [2,6])sprite(s, cx, y, 'chapel_carpet', 1, false, { floor: true });
+    for (const x of [3, 10]) for (const y of [5, 7]) sprite(s, x, y, 'chapel_pew', 1.2, true);
+    sprite(s, cx, 3, 'chapel_altar', 1.5, true, { interact: () => { E.achieve('sunken-chapel', 'Discovered the Sunken Chapel!'); E.say({ speaker: 'Sunken Chapel', pages: ['A quiet chamber sheltered beneath the lake.', 'The old altar glows softly. Outside, the underwater trail leads back to the surface rope.'] }); } });
+  } else if (kind === "cave" || kind === "ruin") {
     s.name = kind === 'cave' ? 'Behind the Waterfall' : 'Old Stone Ruin';
     rect(s,0,0,w,2,T.UWROCK);
     prop(s,7,3,kind === 'cave' ? 'chest' : 'terminal',{interact:()=>E.modal('activity',{kind:kind==='cave'?'cave':'blocks'})});
@@ -371,6 +381,11 @@ export function buildUnderwater(E) {
   for (let i = 0; i < 40; i++) { const x = 2 + Math.floor(hash(i, 2, 5) * (w - 4)), y = 4 + Math.floor(hash(2, i, 5) * (h - 6)); if (Math.abs(x - 20) > 3) set(s, x, y, T.UWROCK); }
   s.spawn = [20, 3];
   prop(s, 20, 2, "rope", { interact: () => E.surface(), label: "Surface" });
+  // The chapel exists only in this scene: no surface-world door or fast travel.
+  rect(s, 18, 3, 5, 22, T.UWSAND); rect(s, 20, 23, 14, 2, T.UWSAND);
+  const chapel = addObj(s, { kind: 'building', img: 'sunken_chapel', drawWidth: 128, drawHeight: 160, x: 29, y: 17, s: 1.2, w: 5, h: 6, door: [31, 22], name: 'Sunken Chapel', solidTiles: [], interTiles: [[31, 22]], enter: () => E.enterInterior('chapel') });
+  for (let y = 19; y <= 22; y++) for (let x = 29; x <= 33; x++) { chapel.solidTiles.push([x,y]); s.solid.set(`${x},${y}`,chapel); }
+  for (let y = 22; y <= 24; y++) set(s,31,y,T.UWSAND);
   addObj(s, { kind: "prop", prop: "wreck", x: 4, y: 16, solidTiles: [0, 1, 2, 3, 4].flatMap((i) => [[4 + i, 16], [4 + i, 17]]) });
   prop(s, 28, 20, "chest", { interact: () => E.chest() });
   prop(s, 11, 22, "capsule", { interact: () => E.modal("memory", P.hiddenMemories[0]) });

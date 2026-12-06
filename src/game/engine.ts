@@ -11,6 +11,8 @@ import { releasePhotos } from "./photos";
 import { LivingWorld } from "./living";
 import { drawLiving } from "./livingArt";
 import { LIMITS, mergeWorldSettings } from "./enhancementRules";
+import { diveAllowed, objectVisible } from './worldRules';
+import { drawStreetAnimal } from './streetAnimals';
 import * as P from "./data/portfolio";
 import { buildOverworld, buildInterior, buildUnderwater, tileAt, zoneAt, ZONES, WALK, WATERS, surfaceOf } from "./world";
 
@@ -47,7 +49,7 @@ export class Engine {
   save() {
     try {
       const s = store.get();
-      const pos = this.scene === this.over || !this.returnTo ? { x: this.player.x, y: this.player.y } : { x: this.returnTo.x, y: this.returnTo.y };
+      const pos = this.diveReturn || (this.scene === this.over || !this.returnTo ? { x: this.player.x, y: this.player.y } : { x: this.returnTo.x, y: this.returnTo.y });
       localStorage.setItem(SAVE_KEY, JSON.stringify({ player: s.player, settings: s.settings, pos, flags: this.flags, visited: [...this.visited], collected: [...this.collected], seen: [...this.seen], achievements: [...this.achievements] }));
     } catch {}
   }
@@ -113,6 +115,8 @@ export class Engine {
     if (store.get().photoMode) return;
     this.time += dt;
     this.living.update(dt);
+    const canDive = diveAllowed(this.scene, this.player.x, this.player.y, tileAt(this.scene, this.player.x, this.player.y));
+    if (store.get().hud.canDive !== canDive) store.set(st => ({ hud: { ...st.hud, canDive } }));
     const now = Date.now();
     if (Math.floor(now / 1000) !== this.lastClockSecond) {
       this.lastClockSecond = Math.floor(now / 1000); const current = worldTime(now); const wasNight = this.isNight(); this.clock = current.clock;
@@ -232,13 +236,14 @@ export class Engine {
   transition(cb) { this.fadeDir = 1; this.fade = 0; this.fadeCb = cb; }
   enterBuilding(b) { audio.play("door"); if (b.track) { this.seen.add(b.track[0] + ":" + b.track[1]); this.updateStats(); } b.enter?.(); }
   enterInterior(kind, data) {
+    if (kind === 'chapel' && !this.scene.underwater) return;
     this.living.cancelRace(); this.living.stand(); releasePhotos();
     const key = "in-" + kind + (data?.id || "");
     this.transition(() => {
       if (kind === "repo" || !this.scenes[key]) this.scenes[key] = buildInterior(this, kind, data);
       const s = this.scenes[key];
-      this.returnTo = { x: this.player.x, y: this.player.y + (this.scene === this.over ? 0 : 0) };
-      const p = this.player; if (p.mode === "bike") { p.mode = "walk"; store.set((st) => ({ hud: { ...st.hud, mode: "walk", bike: false } })); }
+      this.returnTo = { scene: this.scene.id, x: this.player.x, y: this.player.y };
+      const p = this.player; p.mode = 'walk'; store.set(st => ({ hud: { ...st.hud, mode: 'walk', bike: false } }));
       this.placePlayer(s, s.spawn[0], s.spawn[1]); this.player.dir = 3; audio.play("stairs");
       store.set({ banner: s.name, zone: s.name }); document.title = `${s.name} · Anandhu's World`; clearTimeout(this.bannerT); this.bannerT = setTimeout(() => store.set({ banner: "" }), 2000);
     });
@@ -246,7 +251,7 @@ export class Engine {
   leaveInterior() {
     releasePhotos();
     audio.play("door");
-    this.transition(() => { const r = this.returnTo || { x: this.over.spawn[0], y: this.over.spawn[1] }; this.placePlayer(this.over, r.x, r.y); this.player.dir = 0; this.zone = null; this.enterZoneCheck(true); });
+    this.transition(() => { const r = this.returnTo || { x: this.over.spawn[0], y: this.over.spawn[1] }; const scene = this.scenes[r.scene] || this.over; this.player.mode = scene.underwater ? 'scuba' : 'walk'; this.placePlayer(scene, r.x, r.y); this.player.dir = 0; this.zone = null; store.set(st => ({ hud: { ...st.hud, mode: this.player.mode } })); if (scene.outdoor) this.enterZoneCheck(true); else store.set({ zone: scene.name, banner: scene.name }); });
   }
   teleport(x, y) { this.living.cancelRace(); this.living.stand(); releasePhotos(); this.transition(() => { const p = this.player; p.mode = "walk"; const valid = (a, b) => WALK.has(tileAt(this.over, a, b)) && !this.over.solid.has(a + "," + b); if (!valid(x, y)) { const queue = [[x, y]], seen = new Set(); while (queue.length) { const [a, b] = queue.shift(); if (seen.has(a + "," + b) || a < 0 || b < 0 || a >= this.over.w || b >= this.over.h) continue; seen.add(a + "," + b); if (valid(a, b)) { x = a; y = b; break; } for (const [dx, dy] of DIRS) queue.push([a + dx, b + dy]); } } this.placePlayer(this.over, x, y); this.zone = null; this.enterZoneCheck(true); store.set((s) => ({ hud: { ...s.hud, mode: "walk", underwater: false, bike: false } })); }); }
   travelTo(zoneId) { const z = ZONES.find((z) => z.id === zoneId); if (z) this.teleport(z.entry[0], z.entry[1]); }
@@ -292,15 +297,17 @@ export class Engine {
   getBoard(where) { this.flags.board = true; audio.play("jingle"); this.say({ speaker: "Surfboard Rack", pages: [where === "river" ? "You grabbed a surfboard! Step into the river and the current will carry you down to the lake. Steer left and right." : "You grabbed a surfboard! Walk into the lake to start surfing."] }); this.save(); }
   getGear() { this.flags.gear = true; audio.play("outfit"); this.say({ speaker: "Gear Rack", pages: ["You equipped a helmet, gloves and a rope!", "Walk up into a cliff to start climbing. Climbing is up and down only."] }); this.save(); }
   askDive() {
-    this.say({ speaker: "Dive Spot", pages: ["The water is crystal clear here. Dive in?"], choices: [{ label: "YES", action: () => this.dive() }, { label: "NO", action: () => {} }] });
+    if (!diveAllowed(this.scene,this.player.x,this.player.y,tileAt(this.scene,this.player.x,this.player.y))) return toast('Visit the lake dock to dive.');
+    this.say({ speaker: "Dive Spot", pages: ["The water is crystal clear here. Dive in?"], choices: [{ label: "Dive", action: () => this.dive() }, { label: "Not now", action: () => {} }] });
   }
   dive() {
-    this.returnTo = { x: this.player.x, y: this.player.y }; audio.play("splash"); audio.play("outfit");
+    if (!diveAllowed(this.scene,this.player.x,this.player.y,tileAt(this.scene,this.player.x,this.player.y))) return;
+    this.diveReturn = { x: this.player.x, y: this.player.y }; this.returnTo = this.diveReturn; audio.play("splash"); audio.play("outfit");
     this.transition(() => { this.oxygen = 1; this.o2warn = false; const s = this.scenes.underwater; this.player.mode = "scuba"; this.placePlayer(s, s.spawn[0], s.spawn[1]); this.player.dir = 0; store.set((st) => ({ zone: s.name, banner: s.name, hud: { ...st.hud, mode: "scuba", underwater: true } })); this.achieve("dive", "First dive! 🤿"); document.title = "Under the Lake · Anandhu's World"; setTimeout(() => store.set({ banner: "" }), 2000); });
   }
   surface() {
     if (!this.scene.underwater) return; audio.play("splash");
-    this.transition(() => { this.player.mode = "walk"; const r = this.returnTo || { x: 82, y: 77 }; this.placePlayer(this.over, r.x, r.y); this.zone = null; this.enterZoneCheck(true); store.set((s) => ({ hud: { ...s.hud, mode: "walk", underwater: false } })); });
+    this.transition(() => { const r = this.diveReturn || { x: 82, y: 77 }; const wet = WATERS.has(tileAt(this.over,r.x,r.y)); this.player.mode = wet ? 'surf' : 'walk'; if (wet) this.flags.board = true; this.placePlayer(this.over, r.x, r.y); this.diveReturn = null; this.returnTo = null; this.zone = null; this.enterZoneCheck(true); store.set((s) => ({ hud: { ...s.hud, mode: this.player.mode, underwater: false } })); });
   }
   chest() { audio.play("chest"); const pick = P.techStack[Math.floor(Math.random() * P.techStack.length)]; this.say({ speaker: "Treasure Chest", pages: ["The chest creaks open...", `Inside: a scroll that reads "${pick}" — one of Anandhu's skills!`, "Fun fact: " + P.profile.funFact] }); }
   secretBottle() { audio.play("chest"); this.achieve("secret", "Found the secret message! 💌"); this.say({ speaker: "Message in a Bottle", pages: ["\"If you found this, you really explored everything. Thank you for visiting my world!\" — Anandhu"] }); }
@@ -392,7 +399,7 @@ export class Engine {
     if (this.shake > 0 && !rm) { cx += (Math.random() - 0.5) * 4; cy += (Math.random() - 0.5) * 4; }
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = s.underwater ? "#0d3550" : "#0b1020"; g.fillRect(0, 0, this.canvas.width, this.canvas.height);
     g.setTransform(z, 0, 0, z, Math.round(-cx * z), Math.round(-cy * z)); g.imageSmoothingEnabled = false;
-    if (s.underwater) { const im = sprites.underwater_bg; if (im?.width) g.drawImage(im, 0, 0, s.w * TS, s.h * TS); }
+    if (s.underwater) { const im = sprites.lake_depths || sprites.underwater_bg; if (im?.width) g.drawImage(im, 0, 0, s.w * TS, s.h * TS); }
     const x0 = Math.floor(cx / TS) - 1, y0 = Math.floor(cy / TS) - 1, x1 = Math.ceil((cx + v.w) / TS) + 1, y1 = Math.ceil((cy + v.h) / TS) + 1;
     for (let ky = Math.max(0, Math.floor(y0 / 16)); ky <= Math.floor(y1 / 16); ky++) for (let kx = Math.max(0, Math.floor(x0 / 16)); kx <= Math.floor(x1 / 16); kx++) { if (kx * 16 >= s.w || ky * 16 >= s.h) continue; g.drawImage(this.chunk(s, kx, ky), kx * 16 * TS, ky * 16 * TS); }
     // animated water
@@ -408,8 +415,7 @@ export class Engine {
     for (const f of this.footprints) if (f.scene === s.id) { g.fillStyle = `rgba(120,90,50,${0.35 * Math.min(1, f.life / 3)})`; g.fillRect(f.x, f.y, 3, 2); g.fillRect(f.x + 5, f.y + 3, 3, 2); }
     // objects
     const vis = [];
-    const pad = 160;
-    for (const o of s.objects) { const ox = o.x * TS, oy = o.y * TS; if (ox < cx - pad || ox > cx + v.w + pad || oy < cy - 40 || oy > cy + v.h + pad * 1.6) continue; if (o.hidden || low && o.kind === "animal") continue; vis.push(o); }
+    for (const o of s.objects) { if (!objectVisible(o, { x: cx, y: cy, w: v.w, h: v.h }, sprites)) continue; if (o.hidden) continue; vis.push(o); }
     vis.push({ kind: "player" });
     const ry = (o) => { if (o.kind === "player") return p.py + 31; if (o.floor || o.kind === "door-mat" || o.kind === "marker") return -1e9; if (o.kind === "npc" || o.kind === "animal") return (o.fy + ((o.y - o.fy) * (o.t || 0))) * TS + 31; if (o.kind === "building") return (o.y + o.h) * TS - 2; return o.y * TS + 30; };
     vis.sort((a, b) => ry(a) - ry(b));
@@ -469,7 +475,7 @@ export class Engine {
       return;
     }
     if (o.kind === "building") {
-      const img = tinted("house", o.tint || "#c0392b", 0.58); if (!img?.width) return; const w = 146 * o.s, h = 127 * o.s;
+      const img = o.img ? sprites[o.img] : tinted("house", o.tint || "#c0392b", 0.58); if (!img?.width) return; const w = (o.drawWidth || 146) * o.s, h = (o.drawHeight || 127) * o.s;
       g.fillStyle = "rgba(0,0,0,0.22)"; g.fillRect(X + 6 + sun * 8, Y + h - 10, w - 6, 12);
       g.drawImage(img, X, Y, w, h);
       if (night > 0.2) { g.fillStyle = `rgba(255,210,110,${0.65 * night})`; const wy = Y + h * 0.78; [0.15, 0.36, 0.58].forEach((fx) => g.fillRect(X + w * fx, wy, 12 * o.s, 10 * o.s)); g.fillRect(X + w * 0.42, Y + h * 0.42, 10 * o.s, 10 * o.s); g.fillRect(X + w * 0.59, Y + h * 0.42, 10 * o.s, 10 * o.s); }
@@ -484,7 +490,7 @@ export class Engine {
     if (o.kind === "npc" || o.kind === "animal") {
       const k = o.moving ? o.t : 1; const x = (o.fx + (o.x - o.fx) * k) * TS, y = (o.fy + (o.y - o.fy) * k) * TS;
       g.fillStyle = "rgba(0,0,0,0.22)"; g.beginPath(); g.ellipse(x + 16, y + 30, 9, 3.5, 0, 0, 7); g.fill();
-      if (o.kind === "animal") { const im = sprites[o.img]; if (!im?.width) return; const fs = o.big ? 64 : 32; const row = { 0: 0, 3: 1, 1: 2, 2: 3 }[o.dir] + (o.moving ? 4 : 0); const col = o.moving ? o.frame % 4 : Math.floor(t * 6 + o.x) % 6; const dw = o.big ? 56 : 32; g.drawImage(im, col * fs, row * fs, fs, fs, x + 16 - dw / 2, y + 32 - dw, dw, dw); return; }
+      if (o.kind === "animal") { drawStreetAnimal(g,o.street || 'dog',x,y,t,o.moving,o.dir); return; }
       const mode = o.scuba ? "scuba" : "walk";
       g.drawImage(charSprite(o.look, o.dir, o.moving ? o.frame : 0, mode), x - 4, y - 22 + (o.scuba ? Math.sin(t * 2) * 2 : 0));
       if (!o.moving && (o.blinkT % 4) < 0.12 && o.dir === 0) { g.fillStyle = o.look.outfit.skin; g.fillRect(x + 8, y - 10, 12, 4); }

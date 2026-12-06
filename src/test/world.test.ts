@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { describe, expect, it, vi } from "vitest";
-import { buildInterior, buildOverworld, tileAt, WALK, WATERS, ZONES } from "@/game/world";
+import { buildInterior, buildOverworld, buildUnderwater, tileAt, WALK, WATERS, ZONES } from "@/game/world";
 import { T } from "@/game/art";
 
 const engine = () => ({
@@ -55,6 +55,13 @@ describe("connected world", () => {
     expect(houses.filter((o) => o.repoIndex != null)).toHaveLength(12);
     for (const house of houses) expect(seen.has(`${house.door[0]},${house.door[1] + 1}`), `${house.name} at ${house.door}`).toBe(true);
   });
+  it('opens a three-tile fence corridor below every house door', () => {
+    const s=buildOverworld(engine());
+    for(const b of s.objects.filter(o=>o.kind==='building')) for(let y=b.door[1]+1;y<=b.door[1]+3;y++) {
+      expect(WALK.has(tileAt(s,b.door[0],y)),`${b.name} approach ${b.door[0]},${y}`).toBe(true);
+      if (y===b.door[1]+1) expect(s.solid.has(`${b.door[0]},${y}`),b.name).toBe(false);
+    }
+  });
   it("keeps every collectible and interactive landmark accessible with equipment", () => {
     const s = buildOverworld(engine()); const seen = reachable(s);
     for (const o of s.objects) {
@@ -102,5 +109,32 @@ describe("repository cottages", () => {
     expect(terminal.interact).toBeTypeOf("function");
     terminal.interact();
     expect(E.modal).toHaveBeenCalledWith("repo", expect.objectContaining({ name: "RUNFREE-Marathon" }));
+  });
+});
+
+describe('dive-only chapel',()=>{
+  it('places its only door underwater and keeps its approach reachable',()=>{
+    const e=engine(),over=buildOverworld(e),s=buildUnderwater(e);
+    expect(over.objects.some(o=>o.img==='sunken_chapel')).toBe(false);
+    const chapel=s.objects.find(o=>o.img==='sunken_chapel');
+    expect(chapel).toBeDefined(); expect(reachable(s).has(`${chapel.door[0]},${chapel.door[1]+1}`)).toBe(true);
+    chapel.enter();expect(e.enterInterior).toHaveBeenCalledWith('chapel');
+  });
+  it('keeps every underwater interaction reachable from the descent rope',()=>{
+    const s=buildUnderwater(engine()),seen=reachable(s);
+    for(const o of s.objects.filter(o=>o.interact||o.enter))expect((o.interTiles||[[o.x,o.y]]).some(([x,y])=>[[x-1,y],[x+1,y],[x,y-1],[x,y+1]].some(([a,b])=>seen.has(`${a},${b}`))),o.label||o.name||o.prop).toBe(true);
+  });
+});
+
+describe('interior access audit',()=>{
+  it('keeps each display and exit reachable in every type of house and hidden room',()=>{
+    const e=engine(),kinds=[];
+    e.enterInterior=(kind,data)=>kinds.push([kind,data]);
+    for(const o of buildOverworld(e).objects) { o.enter?.(); if(['cave','ruin'].includes(o.art))o.interact?.(); }
+    kinds.push(['chapel']);
+    for(const [kind,data] of kinds){const s=buildInterior(e,kind,data),seen=reachable(s);
+      expect(seen.has(s.exit.join(',')),`${s.name} exit`).toBe(true);
+      for(const o of s.objects.filter(o=>o.interact))expect((o.interTiles||[[o.x,o.y]]).some(([x,y])=>[[x,y],[x-1,y],[x+1,y],[x,y-1],[x,y+1]].some(([a,b])=>seen.has(`${a},${b}`))),`${s.name}: ${o.label||o.prop||o.img}`).toBe(true);
+    }
   });
 });

@@ -18,6 +18,8 @@ import { WorldOverlay } from "./WorldOverlay";
 import { LivingOverlay } from "./Enhancements";
 import { TitleAtmosphere } from "./TitleAtmosphere";
 import { mergeWorldSettings } from "@/game/enhancementRules";
+import frameAsset from '@/game/assets/rpg-panel.png.asset.json';
+import portraitFrameAsset from '@/game/assets/rpg-panel.png.asset.json';
 
 const useMedia = (q) => { const [m, setM] = useState(false); useEffect(() => { const mq = matchMedia(q); setM(mq.matches); const f = () => setM(mq.matches); mq.addEventListener("change", f); return () => mq.removeEventListener("change", f); }, [q]); return m; };
 
@@ -38,7 +40,7 @@ export default function GameApp() {
   }, []);
   useEffect(() => { if (screen === "title") audio.playMusic("village"); }, [screen]);
   return (
-    <div className="fixed inset-0 overflow-hidden bg-background text-foreground">
+    <div className="rpg-interface fixed inset-0 overflow-hidden bg-background text-foreground" style={{ '--rpg-frame': `url(${frameAsset.url})`, '--rpg-portrait-frame': `url(${portraitFrameAsset.url})` }}>
       {screen === "loading" && <Loading />}
       {screen === "title" && <Title onStart={(s) => { setFromSave(s); store.set({ screen: s ? "game" : "create" }); }} />}
       {screen === "create" && <Create onDone={() => { setFromSave(false); store.set({ screen: "game" }); }} />}
@@ -128,7 +130,7 @@ function GameScreen({ fromSave }) {
         {!photoMode && <WorldOverlay />}
         <LivingOverlay />
         {!photoMode && touch && showControls && !docked && <TouchControls docked={false} />}
-        {!photoMode && <button onClick={() => (touch ? store.set((s) => ({ settings: { ...s.settings, showControls: !s.settings.showControls } })) : setDeskCtl((v) => !v))} className="pointer-events-auto absolute left-2 top-[8rem] z-20 pixel-btn sm:top-[4.25rem] bg-panel px-2 py-0.5 text-xs text-panel-foreground sm:left-3">🎮 {(touch ? showControls : deskCtl) ? "Hide" : "Show"} controls</button>}
+        {!photoMode && <Button variant="ghost" onClick={() => (touch ? store.set((s) => ({ settings: { ...s.settings, showControls: !s.settings.showControls } })) : setDeskCtl((v) => !v))} className="pointer-events-auto absolute left-2 top-[9rem] z-20 pixel-btn h-auto sm:top-[4.25rem] bg-panel px-2 py-0.5 font-body text-xs text-panel-foreground sm:left-3">🎮 {(touch ? showControls : deskCtl) ? "Hide" : "Show"} controls</Button>}
         {!photoMode && !touch && deskCtl && <TouchControls docked={false} />}
         {tip && <button onClick={() => { setTip(false); try { document.documentElement.requestFullscreen?.().catch(() => {}); screen.orientation?.lock?.("landscape").catch(() => {}); } catch {} }} className="absolute inset-x-4 top-24 z-50 pixel-box bg-card p-3 text-center text-base text-card-foreground">📱 Landscape gives you a bigger view. Rotate your phone for the best experience.<span className="block text-sm text-muted-foreground">Tap to dismiss</span></button>}
       </div>
@@ -159,7 +161,8 @@ function Hud() {
       </nav>
       <button onClick={() => go("map")} className="pointer-events-auto absolute right-3 top-32 hidden overflow-hidden pixel-box bg-panel sm:block" aria-label="Open map"><canvas ref={mini} width={120} height={90} className="game-canvas block h-[90px] w-[120px]" /></button>
       {banner && <div key={banner} className="pointer-events-none absolute left-1/2 top-40 max-w-[calc(100%-1rem)] -translate-x-1/2 animate-banner pixel-box bg-card px-6 py-2 font-pixel text-[10px] text-card-foreground sm:text-xs">{banner}</div>}
-      {hud.underwater && <div className="pointer-events-auto absolute left-3 top-28 flex items-center gap-2 pixel-box bg-panel p-2 text-panel-foreground"><span className="text-sm">O₂</span><div className="h-3 w-28 rounded bg-black/40"><div className="h-full rounded bg-accent transition-[width]" style={{ width: `${hud.oxygen * 100}%` }} /></div><button onClick={() => engineRef.current?.surface()} className="pixel-btn bg-accent px-2 text-sm text-accent-foreground">Surface ⬆</button></div>}
+      {hud.underwater && <div className="pointer-events-auto absolute left-3 top-44 flex items-center gap-2 pixel-box bg-panel p-2 text-panel-foreground sm:top-28"><span className="text-sm">O₂</span><div className="h-3 w-28 rounded bg-muted"><div className="h-full rounded bg-accent transition-[width]" style={{ width: `${hud.oxygen * 100}%` }} /></div><Button variant="ghost" onClick={() => engineRef.current?.surface()} className="pixel-btn h-auto bg-accent px-2 py-0 font-body text-sm text-accent-foreground">Surface ⬆</Button></div>}
+      {hud.canDive && !hud.underwater && <Button variant="secondary" className="pointer-events-auto absolute bottom-44 left-1/2 -translate-x-1/2 pixel-btn font-body sm:bottom-12" onClick={() => engineRef.current?.askDive()}>🤿 Dive</Button>}
       {(hud.mode !== "walk") && <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded bg-panel px-3 py-1 text-sm text-panel-foreground">{{ bike: "🚲 Cycling", surf: "🏄 Surfing", climb: "🧗 Climbing", scuba: "🤿 Diving" }[hud.mode]}</div>}
       <div className="pointer-events-none absolute left-1/2 top-52 flex max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col items-center gap-2">{toasts.map((t) => <div key={t.id} className="animate-toast pixel-box bg-card px-4 py-1.5 text-base text-card-foreground">{t.text}</div>)}</div>
     </div>

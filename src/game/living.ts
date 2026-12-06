@@ -10,6 +10,8 @@ import { guardInput, input } from './input';
 import { INK } from './livingArt';
 import { drawWildlife, drawWaterDepth, drawParallax } from './wildlife';
 import { tickRoutines } from './routines';
+import { petAllowed } from './worldRules';
+import { drawStreetAnimal } from './streetAnimals';
 export class LivingWorld {
   banter=new Banter(); rain=0; wind=0; weather='clear'; season='none'; lastPublish=-1; sitting=false; seat=0; race=null; activeIds=[]; thunderAt=0; flash=0; lastStorm=0; rainbow=0; intro=0; lastPickup=0;
   constructor(E){this.E=E;this.pet={x:E.player.x,y:E.player.y};}
@@ -40,7 +42,11 @@ export class LivingWorld {
     if(near&&Math.floor(e.time)!==this.lastPublish&&Math.floor(e.time)%5===0){audio.burst(700,.6,.4,.015,'bandpass',audio.amb);audio.tone(120,.4,'sine',.01,audio.amb);}
     if(this.sitting){input.held.delete('up');input.held.delete('down');input.held.delete('left');input.held.delete('right');if(input.take('a'))this.cycleSeat();if(input.take('b')||input.take('menu'))this.stand();}
     if(this.race){if(!e.paused())this.race.elapsed+=dt;const target=this.race.points[this.race.index];const correctMode=p.mode===(this.race.kind==='bike'?'bike':'surf');if(e.scene.outdoor&&correctMode&&Math.hypot(p.x-target[0],p.y-target[1])<1.3){this.race.index++;audio.play('collect');if(this.race.index>=this.race.points.length){this.reward(this.race.kind,Math.round(this.race.elapsed*100)/100);this.race=null;}}}
-    if(s.settings.pet!=='none'&&(e.scene.outdoor||e.scene.underwater)){const dx=p.x-this.pet.x,dy=p.y-this.pet.y;if(Math.hypot(dx,dy)>2){this.pet.x+=dx*dt*3;this.pet.y+=dy*dt*3;}}
+    if(s.settings.pet!=='none'&&petAllowed(e.scene,tileAt(e.scene,p.x,p.y))){
+      if(!petAllowed(e.scene,tileAt(e.scene,Math.round(this.pet.x),Math.round(this.pet.y))))this.pet={x:p.x,y:p.y};
+      const dx=p.x-this.pet.x,dy=p.y-this.pet.y;this.pet.moving=false;
+      if(Math.hypot(dx,dy)>1.5){const x=this.pet.x+dx*Math.min(1,dt*3),y=this.pet.y+dy*Math.min(1,dt*3);if(petAllowed(e.scene,tileAt(e.scene,Math.round(x),Math.round(y)))&&!e.scene.solid.has(`${Math.round(x)},${Math.round(y)}`)){this.pet.x=x;this.pet.y=y;this.pet.moving=true;this.pet.dir=dx<0?1:2;}}
+    }
     if(Math.floor(e.time)!==this.lastPublish){this.lastPublish=Math.floor(e.time);this.sync();}
     if(e.particles.length>LIMITS.particles)e.particles.splice(0,e.particles.length-LIMITS.particles);
   }
@@ -48,7 +54,7 @@ export class LivingWorld {
     const e=this.E,p=e.player,s=store.get(),v=e.viewSize(),cx=e.cam.x,cy=e.cam.y;const low=s.settings.lowGraphics,rm=s.settings.reducedMotion;const tm=rm?0:t;
     if(e.scene.outdoor){
       if(this.season==='onam'&&Math.hypot(p.x-58,p.y-48)<20){for(let ring=5;ring>0;ring--){g.strokeStyle=[INK.pink,INK.light,INK.roof,INK.green,INK.paper][ring-1];g.lineWidth=5;g.beginPath();g.arc(58*32,48*32,ring*6,0,7);g.stroke();}for(const b of e.over.objects.filter(o=>o.kind==='building'&&Math.hypot(o.x-p.x,o.y-p.y)<15)){for(let i=0;i<b.w*3;i++){g.fillStyle=i%2?INK.light:INK.pink;g.fillRect(b.x*32+i*10,b.y*32+10+Math.sin(i)*3,3,5);}}}
-      if(s.settings.pet!=='none'){const x=this.pet.x*32,y=this.pet.y*32;g.fillStyle=s.settings.pet==='dog'?INK.edge:INK.dark;g.fillRect(x+5,y+19,20,9);g.fillRect(x+20,y+13,9,10);g.fillRect(x+23,y+10,3,5);g.fillRect(x+6,y+27,3,5);g.fillRect(x+21,y+27,3,5);g.fillRect(x+1,y+15,4,10);if(this.rain>.2){g.fillStyle=INK.teal;g.fillRect(x+5,y+19,18,5);}}
+      if(s.settings.pet!=='none'&&petAllowed(e.scene,tileAt(e.scene,Math.round(this.pet.x),Math.round(this.pet.y))))drawStreetAnimal(g,s.settings.pet,this.pet.x*32,this.pet.y*32,tm,this.pet.moving,this.pet.dir);
       if(!low){
         // Draw foliage tops again after the player; nearby tops fade, trunks stay solid.
         for(const o of visible){if(o.kind!=='tree'||Math.abs(o.x*32-cx-v.w/2)>v.w/2+100||Math.abs(o.y*32-cy-v.h/2)>v.h/2+100)continue;const im=e.livingSprites?.[o.img];if(!im?.width)continue;const w=im.width*o.s,h=im.height*o.s;const under=Math.abs(p.px-o.x*32)<w*.5&&p.py<o.y*32&&p.py>o.y*32-h*.65;g.save();g.globalAlpha=under?.32:1;g.translate(o.x*32+16+Math.sin(tm*1.2+o.x)*.6,o.y*32+30);if(o.flip)g.scale(-1,1);g.drawImage(im,0,0,im.width,im.height*.58,-w/2,-h*.94,w,h*.58);g.restore();}
@@ -62,7 +68,6 @@ export class LivingWorld {
       if(this.race){const [x,y]=this.race.points[this.race.index];g.strokeStyle=INK.light;g.lineWidth=3;g.beginPath();g.ellipse(x*32+16,y*32+16,13,20,0,0,7);g.stroke();}
       if(s.settings.pathHints){for(const z of ZONES){const [x,y]=z.entry;if(Math.hypot(x-p.x,y-p.y)<12){g.fillStyle=INK.light;g.fillRect(x*32+12,y*32+12,8,8);}}}
     }
-    if(e.scene.underwater&&s.settings.pet!=='none'){const x=this.pet.x*32,y=this.pet.y*32;g.fillStyle=INK.edge;g.fillRect(x+5,y+19,20,8);g.fillRect(x+22,y+14,8,8);g.strokeStyle=INK.water;g.beginPath();g.ellipse(x+16,y+29,17,4,0,0,7);g.stroke();}
     if(e.scene.underwater&&!low){g.strokeStyle='rgba(180,255,230,.12)';for(let i=0;i<22;i++){const x=cx+(i*97+tm*5)%v.w,y=cy+(i*59)%v.h;g.beginPath();g.ellipse(x,y,20+Math.sin(tm+i)*7,8,0,0,7);g.stroke();}}
     if(!store.get().dialogue&&!store.get().modal&&!store.get().photoMode){
       this.drawBubbles(g);
