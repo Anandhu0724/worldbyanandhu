@@ -62,7 +62,7 @@ function borderLine(s, horizontal, fixed, from, to, tile, gates: string[] = []) 
 // Buildings use the cottage sprite from the uploaded pack, recoloured per building.
 function building(s, x, y, sc, opts) {
   const w = Math.ceil((146 * sc) / 32), h = Math.ceil((127 * sc) / 32);
-  const door = [x + Math.floor((96 * sc) / 32), y + h - 1];
+  const door = [x + Math.floor(((opts.doorFraction ?? (96 / 146)) * 146 * sc) / 32), y + h - 1];
   const solidTiles = [];
   for (let j = y + Math.floor(h * 0.3); j < y + h; j++) for (let i = x; i < x + w; i++) { solidTiles.push([i, j]); if ([T.FENCE,T.HEDGE].includes(tileAt(s,i,j))) set(s,i,j,T.GRASS); }
   reserve(s, x - 1, y - 1, w + 2, h + 3);
@@ -203,13 +203,22 @@ export function buildOverworld(E) {
   P.memories.forEach((m, i) => prop(s, 49 + i * 2, 71, "post", { interact: () => E.modal("memory", m), color: ["#8fb8d8", "#f5b3b3", "#b3f5c8", "#f5e6a0", "#c9b3f5", "#a0e6f5"][i % 6] }));
 
   // ---- Friends' Village ----
-  const fpos = [[14, 64], [22, 64], [30, 64], [38, 64], [26, 74]];
-  P.friends.slice(5).forEach((f, i) => { const [x, y] = findFree(s, 12 + (i * 5) % 30, 71 + Math.floor(i / 6) * 11); npc(s, x, y, { name: f.name, portrait: f.portrait, roam: 2, lookIdx: i + 3, talk: () => E.friendTalk(f) }); });
-  P.friends.slice(0, 5).forEach((f, i) => {
-    const [x, y] = fpos[i];
-    const b = building(s, x, y, 1.0, { name: f.name + "'s House", tint: ["#e67e22", "#16a085", "#d36ba6", "#2b5fa6", "#7a3fb0"][i], enter: () => E.enterInterior("friend", f) });
-    npc(s, b.door[0] + 1, b.door[1] + 1, { name: f.name, portrait: f.portrait, roam: 2, lookIdx: i + 2, talk: () => E.friendTalk(f) });
+  // Summer-pack village: an open central green, looping lanes and a campsite.
+  rect(s, 20, 63, 2, 20, T.PATH); rect(s, 34, 63, 2, 20, T.PATH);
+  rect(s, 20, 63, 16, 2, T.PATH); rect(s, 20, 81, 16, 2, T.PATH);
+  rect(s, 23, 71, 9, 7, T.PATH);
+  const resident = P.friends.find(f => f.id === 'f5');
+  if (resident) building(s, 12, 62, 1, { img: 'summer_house', doorFraction: .5, name: resident.name + "'s House", enter: () => E.enterInterior('friend', resident) });
+  const summer = (x, y, img, width, solid = true) => sprite(s, x, y, img, width / 180, solid);
+  summer(39, 64, 'summer_windmill', 100); summer(27, 74, 'summer_well', 48);
+  summer(13, 78, 'summer_tent', 70); summer(16, 83, 'summer_tent', 60);
+  for (const [x,y] of [[10,63],[18,63],[25,61],[32,61],[43,62],[10,72],[43,73],[10,85],[23,85],[32,85],[43,85]]) summer(x,y,'summer_tree',90);
+  for (const [x,y] of [[18,75],[37,77],[39,82]]) summer(x,y,'summer_bush',55);
+  P.friends.forEach((f, i) => {
+    const [x,y] = findFree(s, 22 + (i % 4) * 3, 66 + Math.floor(i / 4) * 4);
+    npc(s, x, y, { friendId: f.id, name: f.name, portrait: f.portrait, roam: 30, roamBounds: [9,61,37,26], lookIdx: i + 2, talk: () => E.friendTalk(f) });
   });
+  addObj(s, { kind: 'bus', img: 'bus_side', x: 20, y: 47, s: .25, solidTiles: [] });
   prop(s, 45, 66, "sign", { glow: true, interact: () => E.say({ speaker: "Thank-You Town", pages: ["The friends, mentors and teammates who helped Anandhu live here.", "Say hi to each of them!"] }) });
 
   // ---- Hackathon Ridge ----
@@ -263,6 +272,8 @@ export function buildOverworld(E) {
   [["dog", 54, 51], ["cat", 56, 53], ["bird", 57, 50], ["bird", 20, 72], ["cat", 40, 75], ["dog", 30, 82], ["rat", 18, 80]].forEach(([street, x, y]) => addObj(s, { kind: "animal", street, x, y, fx: x, fy: y, hx: x, hy: y, dir: 0, frame: 0, solidTiles: [] }));
   for (const y of [46, 61]) sprite(s, 105, y, 'woodland_bridge', 0.72, false, { floor: true, x: 103.9, y: y - 0.25 });
 
+  // Keep original random scenery out of the summer village, after placing collectibles.
+  reserve(s, 9, 61, 37, 26);
   // decorations: rocks, bushes, mushrooms
   for (let i = 0; i < 160; i++) { const x = Math.floor(hash(i, 3, 31) * W), y = Math.floor(hash(3, i, 31) * H); const t = tileAt(s, x, y); if ((t === T.GRASS || t === T.FLOWER || t === T.DARK || t === T.ROCK) && !s.reserved[idx(s, x, y)] && freeAround(s, x, y)) { const k = ["bush", "bush_small", "rock_small", "mushrooms", "stump", "log", "rock_med", "bush_apple"][i % 8]; s.reserved[idx(s, x, y)] = 1; sprite(s, x, y, k, 1, !["mushrooms", "bush_small"].includes(k)); } }
   // banana plants in tea hills

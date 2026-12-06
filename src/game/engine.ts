@@ -11,7 +11,8 @@ import { releasePhotos } from "./photos";
 import { LivingWorld } from "./living";
 import { drawLiving } from "./livingArt";
 import { LIMITS, mergeWorldSettings } from "./enhancementRules";
-import { diveAllowed, objectVisible } from './worldRules';
+import { diveAllowed, objectVisible, roamingAllowed } from './worldRules';
+import { busPosition } from './townTraffic';
 import { drawStreetAnimal } from './streetAnimals';
 import * as P from "./data/portfolio";
 import { buildOverworld, buildInterior, buildUnderwater, tileAt, zoneAt, ZONES, WALK, WATERS, surfaceOf } from "./world";
@@ -114,6 +115,8 @@ export class Engine {
   update(dt) {
     if (store.get().photoMode) return;
     this.time += dt;
+    const bus = this.over.objects.find(o => o.kind === 'bus');
+    if (bus && !store.get().settings.reducedMotion) Object.assign(bus, busPosition(this.time));
     this.living.update(dt);
     const canDive = diveAllowed(this.scene, this.player.x, this.player.y, tileAt(this.scene, this.player.x, this.player.y));
     if (store.get().hud.canDive !== canDive) store.set(st => ({ hud: { ...st.hud, canDive } }));
@@ -345,7 +348,7 @@ export class Engine {
       o.wait = 1.5 + Math.random() * 3;
       const d = Math.floor(Math.random() * 4); const [dx, dy] = DIRS[d]; const nx = o.x + dx, ny = o.y + dy; const r = o.roam ?? 3;
       o.dir = d;
-      if (Math.abs(nx - o.hx) > r || Math.abs(ny - o.hy) > r) continue;
+      if (!roamingAllowed(o, nx, ny)) continue;
       const t = tileAt(this.scene, nx, ny);
       if (!WALK.has(t) || t === T.STEPS || this.scene.solid.has(nx + "," + ny) || (p.x === nx && p.y === ny) || (p.moving && p.fromX === nx && p.fromY === ny)) continue;
       if (this.scene.objects.some((q) => q !== o && (q.kind === "npc" || q.kind === "animal") && q.x === nx && q.y === ny)) continue;
@@ -380,7 +383,10 @@ export class Engine {
   chunk(s, cx, cy) {
     const k = s.id + ":" + cx + "," + cy; let c = this.chunks.get(k); if (c) return c;
     c = document.createElement("canvas"); c.width = 16 * TS; c.height = 16 * TS; const g = c.getContext("2d");
-    for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const x = cx * 16 + i, y = cy * 16 + j; if (x >= s.w || y >= s.h) continue; const t = tileAt(s, x, y); if (s.underwater && t === T.UWSAND) continue; drawTile(g, t, i * TS, j * TS, x, y, { n: tileAt(s, x, y - 1), s: tileAt(s, x, y + 1), w: tileAt(s, x - 1, y), e: tileAt(s, x + 1, y) }, s.depth[y * s.w + x]); }
+    for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const x = cx * 16 + i, y = cy * 16 + j; if (x >= s.w || y >= s.h) continue; const t = tileAt(s, x, y); if (s.underwater && t === T.UWSAND) continue;
+      const summer = s.outdoor && x > 8 && x < 46 && y > 60 && y < 87 && [T.GRASS,T.FLOWER,T.PATH].includes(t) ? sprites[t === T.PATH ? 'summer_path' : 'summer_grass'] : null;
+      if (summer?.width) g.drawImage(summer, i*TS, j*TS, TS, TS);
+      else drawTile(g, t, i * TS, j * TS, x, y, { n: tileAt(s, x, y - 1), s: tileAt(s, x, y + 1), w: tileAt(s, x - 1, y), e: tileAt(s, x + 1, y) }, s.depth[y * s.w + x]); }
     this.chunks.set(k, c); return c;
   }
   render(elapsed = 1 / 60) {
@@ -467,6 +473,12 @@ export class Engine {
       return;
     }
     const X = o.x * TS, Y = o.y * TS;
+    if (o.kind === 'bus') {
+      const im = sprites.bus_side; if (!im?.width) return;
+      const width = 96, height = width * im.height / im.width;
+      g.save(); g.translate(X + 16, Y + 30); if (o.dir === 2) g.scale(-1,1);
+      g.drawImage(im,-width/2,-height,width,height); g.restore(); return;
+    }
     if (o.kind === "tree") {
       const im = sprites[o.img]; if (!im?.width) return; const w = im.width * o.s, h = im.height * o.s;
       const sway = Math.sin(t * 1.2 + o.x) * 0.6;

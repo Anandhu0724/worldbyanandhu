@@ -13,7 +13,7 @@ import { Modals } from "./Modals";
 import { TouchControls } from "./Touch";
 import { CharPreview } from "./CharPreview";
 import { Button } from "@/components/ui/button";
-import { Map as MapIcon, MoreHorizontal, Volume2, VolumeX, UserRound, ExternalLink } from "lucide-react";
+import { GameNavigation } from './GameNavigation';
 import { WorldOverlay } from "./WorldOverlay";
 import { LivingOverlay } from "./Enhancements";
 import { TitleAtmosphere } from "./TitleAtmosphere";
@@ -130,7 +130,7 @@ function GameScreen({ fromSave }) {
         {!photoMode && <WorldOverlay />}
         <LivingOverlay />
         {!photoMode && touch && showControls && !docked && <TouchControls docked={false} />}
-        {!photoMode && <Button variant="ghost" onClick={() => (touch ? store.set((s) => ({ settings: { ...s.settings, showControls: !s.settings.showControls } })) : setDeskCtl((v) => !v))} className="pointer-events-auto absolute left-2 top-[9rem] z-20 pixel-btn h-auto sm:top-[4.25rem] bg-panel px-2 py-0.5 font-body text-xs text-panel-foreground sm:left-3">🎮 {(touch ? showControls : deskCtl) ? "Hide" : "Show"} controls</Button>}
+        {!photoMode && <Button variant="ghost" onClick={() => (touch ? store.set((s) => ({ settings: { ...s.settings, showControls: !s.settings.showControls } })) : setDeskCtl((v) => !v))} className="pointer-events-auto absolute left-2 top-20 z-20 pixel-btn h-auto sm:top-[4.25rem] bg-panel px-2 py-0.5 font-body text-xs text-panel-foreground sm:left-3">🎮 {(touch ? showControls : deskCtl) ? "Hide" : "Show"} controls</Button>}
         {!photoMode && !touch && deskCtl && <TouchControls docked={false} />}
         {tip && <button onClick={() => { setTip(false); try { document.documentElement.requestFullscreen?.().catch(() => {}); screen.orientation?.lock?.("landscape").catch(() => {}); } catch {} }} className="absolute inset-x-4 top-24 z-50 pixel-box bg-card p-3 text-center text-base text-card-foreground">📱 Landscape gives you a bigger view. Rotate your phone for the best experience.<span className="block text-sm text-muted-foreground">Tap to dismiss</span></button>}
       </div>
@@ -148,17 +148,11 @@ function Hud() {
   const go = (t) => { audio.play("page"); store.set({ modal: { type: t }, dialogue: null }); };
   return (
     <div className="pointer-events-none absolute inset-0 z-10">
-      <div className="pointer-events-auto absolute left-2 top-2 flex max-w-[calc(100%-1rem)] items-center gap-2 pixel-box bg-panel p-1.5 pr-3 text-panel-foreground sm:left-3 sm:top-3 sm:max-w-sm">
+      <div className="pointer-events-auto absolute left-2 top-2 grid max-w-[calc(100%-4.5rem)] grid-cols-[auto_minmax(0,1fr)] items-center gap-2 pixel-box bg-panel p-1.5 pr-3 text-panel-foreground sm:left-3 sm:top-3 sm:flex sm:max-w-sm">
         <img src={portraitUrl(P.profile.portrait)} alt="" className="h-10 w-10 shrink-0 rounded border-2 border-border object-cover" />
         <div className="min-w-0"><div className="truncate font-pixel text-[9px]">{pl.name}</div><div className="truncate text-sm text-secondary">📍 {zone}</div><div className="text-xs" aria-label="Indian Standard Time">{clock.phase === "Night" ? "☾" : "☀"} {clock.label} · {clock.phase}</div></div>
       </div>
-      <nav aria-label="DevNav" className="pointer-events-auto absolute right-2 top-20 flex max-w-[calc(100%-1rem)] items-center gap-1 pixel-box bg-panel p-1 text-panel-foreground sm:right-3 sm:top-3">
-        <Button variant="ghost" size="icon" title="Map" aria-label="Map" onClick={() => go("map")}><MapIcon /></Button>
-        <Button variant="ghost" size="icon" title="More" aria-label="More" onClick={() => go("menu")}><MoreHorizontal /></Button>
-        <Button variant="ghost" size="icon" title={muted ? "Audio: off" : "Audio: on"} aria-label="Audio" aria-pressed={!muted} onClick={() => { const n = { ...store.get().settings, muted: !store.get().settings.muted }; store.set({ settings: n }); audio.setVolumes(n); engineRef.current?.save(); }}>{muted ? <VolumeX /> : <Volume2 />}</Button>
-        <Button asChild variant="secondary" className="h-9 px-2 font-body text-sm"><a href={P.contact.classic} target="_blank" rel="noopener noreferrer">Classic View <ExternalLink className="size-3" /></a></Button>
-        <Button variant="ghost" size="icon" title="About Anandhu" aria-label="About" onClick={() => go("about")}><UserRound /></Button>
-      </nav>
+      <GameNavigation />
       <button onClick={() => go("map")} className="pointer-events-auto absolute right-3 top-32 hidden overflow-hidden pixel-box bg-panel sm:block" aria-label="Open map"><canvas ref={mini} width={120} height={90} className="game-canvas block h-[90px] w-[120px]" /></button>
       {banner && <div key={banner} className="pointer-events-none absolute left-1/2 top-40 max-w-[calc(100%-1rem)] -translate-x-1/2 animate-banner pixel-box bg-card px-6 py-2 font-pixel text-[10px] text-card-foreground sm:text-xs">{banner}</div>}
       {hud.underwater && <div className="pointer-events-auto absolute left-3 top-44 flex items-center gap-2 pixel-box bg-panel p-2 text-panel-foreground sm:top-28"><span className="text-sm">O₂</span><div className="h-3 w-28 rounded bg-muted"><div className="h-full rounded bg-accent transition-[width]" style={{ width: `${hud.oxygen * 100}%` }} /></div><Button variant="ghost" onClick={() => engineRef.current?.surface()} className="pixel-btn h-auto bg-accent px-2 py-0 font-body text-sm text-accent-foreground">Surface ⬆</Button></div>}

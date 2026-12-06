@@ -52,3 +52,4 @@ use the editor.
 - Full sprite bounds drive visibility; door corridors are reserved before scenery so art and accessible entrances stay consistent.
 - Scene-qualified interior returns and a separate surface return preserve dive-only interiors; companion terrain checks and access rules stay in browser-safe helpers with regression tests.
 - Uploaded UI frames use shared CSS asset variables, and single-row street animal animations use a shared renderer for wildlife and pets.
+- Main-road traffic uses a pure timed route without collision tiles; village residents use explicit roaming bounds so scenery cannot block players or leak NPCs into adjacent districts.

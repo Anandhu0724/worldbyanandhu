@@ -9,6 +9,25 @@ const engine = () => ({
 });
 
 describe("connected world", () => {
+  it('keeps Alen, Ashvel, Muthappa and Mohil roaming in Friends Village without houses', () => {
+    const s = buildOverworld(engine());
+    for (const name of ['Alen Shince', 'Ashvel Ipe', 'Muthappa', 'Mohil C']) {
+      expect(s.objects.some(o => o.kind === 'building' && o.name === name + "'s House")).toBe(false);
+      const friend = s.objects.find(o => o.kind === 'npc' && o.name === name);
+      expect(friend.roam).toBeGreaterThan(2);
+      expect(friend.roamBounds).toEqual([9,61,37,26]);
+      expect(reachable(s).has(`${friend.x},${friend.y}`)).toBe(true);
+    }
+  });
+  it('keeps the roaming bus route clear through Campus, Start Village and Code Colony', () => {
+    const s = buildOverworld(engine());
+    const bus = s.objects.find(o => o.kind === 'bus');
+    expect(bus.solidTiles).toEqual([]);
+    for (let x=20;x<=98;x++) for (const y of [46,47]) {
+      expect(WALK.has(tileAt(s,x,y))).toBe(true);
+      expect(s.solid.has(`${x},${y}`),`bus road ${x},${y}`).toBe(false);
+    }
+  });
   it("omits the rejected bus stop and flat library, church and temple additions", () => {
     const s = buildOverworld(engine());
     for (const art of ["busstop", "library", "church", "temple"]) {

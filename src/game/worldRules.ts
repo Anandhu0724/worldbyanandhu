@@ -9,6 +9,12 @@ export function diveAllowed(scene, x, y, tile) {
   return !!scene.outdoor && (Math.hypot(x - 82, y - 78) <= 3 || [T.WATER, T.DEEP].includes(tile));
 }
 
+export function roamingAllowed(o, x, y) {
+  if (o.roamBounds) { const [left, top, width, height] = o.roamBounds; return x >= left && y >= top && x < left + width && y < top + height; }
+  const radius = o.roam ?? 3;
+  return Math.abs(x - o.hx) <= radius && Math.abs(y - o.hy) <= radius;
+}
+
 // Bounds must match the complete drawing, not just its anchor tile.
 export function objectVisible(o, view, images) {
   const x = o.x * 32, y = o.y * 32, im = images[o.img];

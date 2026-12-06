@@ -1,4 +1,7 @@
 # Current tasks
+- [x] Add the uploaded bus on a clear main-town route and verify it does not block movement.
+- [x] Rebuild Friends' Village with the summer pack; make the four named friends roaming residents without houses.
+- [x] Collapse mobile navigation into a sidebar and verify mobile controls and village access.
 - [x] Audit all house doors, district paths and interiors; fix fence access and early building disappearance.
 - [x] Replace plain portal scenery and apply uploaded RPG frames, street animals and bridges.
 - [x] Add visible diving controls, underwater scenery and a dive-only chapel with a safe return journey.
