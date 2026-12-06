@@ -67,14 +67,22 @@ export function Dialogue() {
           ))}
         </div>
       )}
-      <Button variant="ghost" type="button" onClick={advance} className={"flex h-auto w-full items-start gap-3 whitespace-normal pixel-box p-3 text-left font-body sm:p-4 " + (hc ? "bg-background text-foreground" : "bg-card text-card-foreground")} aria-live="polite">
-        {d.portrait && <img src={portraitUrl(d.portrait)} alt="" className="hidden h-16 w-16 shrink-0 rounded border-2 border-border bg-muted object-cover sm:block sm:h-20 sm:w-20" />}
-        <div className="min-w-0 flex-1">
-          <div className={"mb-1 font-pixel text-[10px] sm:text-xs " + (hc ? "text-yellow-300" : "text-primary")}>{d.speaker}</div>
-          <p className="min-h-[3.2em] text-lg leading-snug sm:text-xl">{text.slice(0, shown)}</p>
+      <div className={"pixel-box p-3 font-body sm:p-4 " + (hc ? "bg-background text-foreground" : "bg-card text-card-foreground")}>
+        <div className="flex items-start gap-3">
+          {d.portrait && <img src={portraitUrl(d.portrait)} alt="" className="hidden h-16 w-16 shrink-0 rounded border-2 border-border bg-muted object-cover sm:block sm:h-20 sm:w-20" />}
+          <div className="min-w-0 flex-1">
+            <Button variant="ghost" type="button" onClick={advance} className="flex h-auto w-full items-start justify-between gap-3 whitespace-normal p-0 text-left" aria-live="polite">
+              <span className="min-w-0">
+                <span className={"mb-1 block font-pixel text-[10px] sm:text-xs " + (hc ? "text-yellow-300" : "text-primary")}>{d.speaker}</span>
+                {d.role && <span className="mb-1 block text-sm font-semibold text-muted-foreground">{d.role}</span>}
+                <span className="block min-h-[3.2em] text-lg leading-snug sm:text-xl">{text.slice(0, shown)}</span>
+              </span>
+              {done && !showChoices && <span className="animate-blink self-end text-primary">▼</span>}
+            </Button>
+            {d.linkedin && <a href={d.linkedin} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-10 items-center rounded border-2 border-border bg-secondary px-3 py-1 font-pixel text-[9px] text-secondary-foreground hover:bg-primary hover:text-primary-foreground">View LinkedIn ↗</a>}
+          </div>
         </div>
-        {done && !showChoices && <span className="animate-blink self-end text-primary">▼</span>}
-      </Button>
+      </div>
     </div>
   );
 }

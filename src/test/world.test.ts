@@ -9,6 +9,15 @@ const engine = () => ({
 });
 
 describe("connected world", () => {
+  it("uses the detailed cottage and summer tree assets in Start Village", () => {
+    const s = buildOverworld(engine());
+    const home = s.objects.find((o) => o.kind === "building" && o.name === "Anandhu's House");
+    expect(home.img).toBe("pack_summer_house");
+    expect([home.drawWidth, home.drawHeight]).toEqual([135, 180]);
+    expect(s.objects.some((o) => o.kind === "tree" && o.img.startsWith("pack_summer_tree_"))).toBe(true);
+    expect(s.objects.filter((o) => o.img === "pack_summer_tent")).toHaveLength(3);
+    expect(s.objects.filter((o) => o.img === "pack_summer_bridge_horizontal")).toHaveLength(2);
+  });
   it('replaces Rebeen’s private house with the shared Resting Mansion', () => {
     const e=engine(), s=buildOverworld(e);
     expect(s.objects.some(o=>o.name === "Rebeen Thomas's House")).toBe(false);
@@ -28,14 +37,16 @@ describe("connected world", () => {
     expect(s.objects.filter(o=>o.mansionGuest!==undefined)).toHaveLength(4);
     expect(seen.has(s.exit.join(','))).toBe(true);
   });
-  it('keeps Alen, Ashvel, Muthappa and Mohil roaming in Friends Village without houses', () => {
+  it('places all supplied Friends Village characters with gender-matched looks and roaming behavior', () => {
     const s = buildOverworld(engine());
-    for (const name of ['Alen Shince', 'Ashvel Ipe', 'Muthappa', 'Mohil C']) {
-      expect(s.objects.some(o => o.kind === 'building' && o.name === name + "'s House")).toBe(false);
-      const friend = s.objects.find(o => o.kind === 'npc' && o.name === name);
+    const villageFriends = s.objects.filter(o => o.kind === 'npc' && o.friendId?.startsWith('vf'));
+    expect(villageFriends).toHaveLength(13);
+    expect(villageFriends.filter(o => ['vf2', 'vf4', 'vf8'].includes(o.friendId)).map(o => o.portrait)).toEqual(['av_27', 'av_15', 'av_20']);
+    for (const friend of villageFriends) {
       expect(friend.roam).toBeGreaterThan(2);
       expect(friend.roamBounds).toEqual([9,61,37,26]);
       expect(reachable(s).has(`${friend.x},${friend.y}`)).toBe(true);
+      expect(friend.look.gender).toBe(['vf1', 'vf5', 'vf11', 'vf12'].includes(friend.friendId) ? 'girl' : 'boy');
     }
   });
   it('keeps the roaming bus route clear through Campus, Start Village and Code Colony', () => {

@@ -37,6 +37,15 @@ export class Engine {
 
   constructor(canvas) {
     this.canvas = canvas; this.ctx = canvas.getContext("2d");
+    this.handleCanvasClick = (event) => {
+      if (event.button !== 0 || this.paused()) return;
+      const rect = this.canvas.getBoundingClientRect();
+      const worldX = this.cam.x + ((event.clientX - rect.left) * this.canvas.width / rect.width) / this.zoom;
+      const worldY = this.cam.y + ((event.clientY - rect.top) * this.canvas.height / rect.height) / this.zoom;
+      const npc = this.scene.objects.find((o) => o.kind === "npc" && !o.hidden && worldX >= o.x * TS - 8 && worldX <= o.x * TS + 40 && worldY >= o.y * TS - 24 && worldY <= o.y * TS + 36);
+      if (npc) this.talkToNpc(npc);
+    };
+    this.canvas.addEventListener("click", this.handleCanvasClick);
     this.over = buildOverworld(this); this.scenes.overworld = this.over;
     this.scenes.underwater = buildUnderwater(this);
     this.scene = this.over;
@@ -83,7 +92,7 @@ export class Engine {
     this.enterZoneCheck(true);
     if (!fromSave) { let skip = false; try { skip = localStorage.getItem("aw-skip-help") === "true"; } catch {} if (!skip) store.set({ modal: { type: "onboarding" } }); }
   }
-  destroy() { cancelAnimationFrame(this.raf); clearInterval(this.saveTimer); clearTimeout(this.bannerT); releasePhotos(); this.save(); }
+  destroy() { cancelAnimationFrame(this.raf); clearInterval(this.saveTimer); clearTimeout(this.bannerT); this.canvas.removeEventListener("click", this.handleCanvasClick); releasePhotos(); this.save(); }
   applySettings() { const st = store.get().settings; audio.setVolumes(st); }
   placePlayer(scene, x, y) { this.scene = scene; const p = this.player; p.x = x; p.y = y; p.px = x * TS; p.py = y * TS; p.moving = false; this.living.pet={x,y}; this.snapCam(); audio.playMusic(scene.outdoor ? zoneAt(x, y).music : scene.music); audio.setAmbience(scene.indoor ? "indoor" : scene.underwater ? "underwater" : zoneAt(x, y).amb, this.isNight()); audio.setUnderwater(!!scene.underwater); store.set((s) => ({ hud: { ...s.hud, underwater: !!scene.underwater } })); }
 
@@ -241,9 +250,14 @@ export class Engine {
   // ---------------- interactions ----------------
   interact() {
     const p = this.player, s = this.scene; const [dx, dy] = DIRS[p.dir]; const fx = p.x + dx, fy = p.y + dy;
-    for (const o of s.objects) if (o.kind === "npc" && !o.hidden && o.x === fx && o.y === fy) { o.dir = [3, 2, 1, 0][p.dir]; o.talking = true; o.talk?.(); return; }
+    for (const o of s.objects) if (o.kind === "npc" && !o.hidden && o.x === fx && o.y === fy) { this.talkToNpc(o); return; }
     const o = s.inter.get(fx + "," + fy) || s.inter.get(p.x + "," + p.y);
     if (o) { if (o.kind === "building") return this.enterBuilding(o); audio.play("menu"); o.interact?.(); }
+  }
+  talkToNpc(o) {
+    const dx = this.player.x - o.x, dy = this.player.y - o.y;
+    o.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0);
+    o.talking = true; o.talk?.();
   }
   say(d) {
     audio.stopSpeak();
@@ -331,7 +345,11 @@ export class Engine {
   chest() { audio.play("chest"); const pick = P.techStack[Math.floor(Math.random() * P.techStack.length)]; this.say({ speaker: "Treasure Chest", pages: ["The chest creaks open...", `Inside: a scroll that reads "${pick}" — one of Anandhu's skills!`, "Fun fact: " + P.profile.funFact] }); }
   secretBottle() { audio.play("chest"); this.achieve("secret", "Found the secret message! 💌"); this.say({ speaker: "Message in a Bottle", pages: ["\"If you found this, you really explored everything. Thank you for visiting my world!\" — Anandhu"] }); }
   summit() { this.achieve("summit", "Summit reached! 🏔️"); this.say({ speaker: "Summit Flag", pages: ["You reached the summit of Anandhu's World!", "From up here you can see every place he's been part of."] }); }
-  friendTalk(f) { this.seen.add("friend:" + f.id); this.updateStats(); this.achieve("friend", "Met your first friend! 🤝"); this.npcSay(f.name, f.portrait, [...f.dialogue, `How I helped: ${f.howTheyHelped}`]); }
+  friendTalk(f) {
+    this.seen.add("friend:" + f.id); this.updateStats(); this.achieve("friend", "Met your first friend! 🤝");
+    if (f.about) this.npcSay(f.name, f.portrait, [f.about], { role: f.role, linkedin: f.linkedin });
+    else this.npcSay(f.name, f.portrait, [...f.dialogue, `How I helped: ${f.howTheyHelped}`]);
+  }
   repoModal(i) { const r = store.get().repos[i]; if (!r) return this.say({ speaker: "Cottage", pages: ["This cottage is empty for now."] }); this.seen.add("repo:" + r.name); this.modal("repo", r); }
   timeText() { const current = worldTime(Date.now()); return `${current.label} · ${current.phase}. ${current.phase === "Night" ? "The stars are out." : "The sky follows real Indian Standard Time."}`; }
   isNight() { return this.nightAmount() > 0.4; }
@@ -431,7 +449,7 @@ export class Engine {
     if (this.shake > 0 && !rm) { cx += (Math.random() - 0.5) * 4; cy += (Math.random() - 0.5) * 4; }
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = s.underwater ? "#0d3550" : "#0b1020"; g.fillRect(0, 0, this.canvas.width, this.canvas.height);
     g.setTransform(z, 0, 0, z, Math.round(-cx * z), Math.round(-cy * z)); g.imageSmoothingEnabled = false;
-    if (s.underwater) { const im = sprites.lake_depths || sprites.underwater_bg; if (im?.width) g.drawImage(im, 0, 0, s.w * TS, s.h * TS); }
+    if (s.underwater) { const im = sprites.pack_underwater_background || sprites.lake_depths || sprites.underwater_bg; if (im?.width) g.drawImage(im, 0, 0, s.w * TS, s.h * TS); }
     const x0 = Math.floor(cx / TS) - 1, y0 = Math.floor(cy / TS) - 1, x1 = Math.ceil((cx + v.w) / TS) + 1, y1 = Math.ceil((cy + v.h) / TS) + 1;
     for (let ky = Math.max(0, Math.floor(y0 / 16)); ky <= Math.floor(y1 / 16); ky++) for (let kx = Math.max(0, Math.floor(x0 / 16)); kx <= Math.floor(x1 / 16); kx++) { if (kx * 16 >= s.w || ky * 16 >= s.h) continue; g.drawImage(this.chunk(s, kx, ky), kx * 16 * TS, ky * 16 * TS); }
     // animated water

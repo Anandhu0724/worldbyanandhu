@@ -61,12 +61,13 @@ function borderLine(s, horizontal, fixed, from, to, tile, gates: string[] = []) 
 
 // Buildings use the cottage sprite from the uploaded pack, recoloured per building.
 function building(s, x, y, sc, opts) {
-  const w = Math.ceil((146 * sc) / 32), h = Math.ceil((127 * sc) / 32);
-  const door = [x + Math.floor(((opts.doorFraction ?? (96 / 146)) * 146 * sc) / 32), y + h - 1];
+  const drawWidth = opts.drawWidth || 146, drawHeight = opts.drawHeight || 127;
+  const w = Math.ceil((drawWidth * sc) / 32), h = Math.ceil((drawHeight * sc) / 32);
+  const door = [x + Math.floor(((opts.doorFraction ?? (96 / 146)) * drawWidth * sc) / 32), y + h - 1];
   const solidTiles = [];
   for (let j = y + Math.floor(h * 0.3); j < y + h; j++) for (let i = x; i < x + w; i++) { solidTiles.push([i, j]); if ([T.FENCE,T.HEDGE].includes(tileAt(s,i,j))) set(s,i,j,T.GRASS); }
   reserve(s, x - 1, y - 1, w + 2, h + 3);
-  const o = addObj(s, { kind: "building", x, y, s: sc, w, h, door, solidTiles, interTiles: [door], ...opts });
+  const o = addObj(s, { kind: "building", x, y, s: sc, w, h, drawWidth, drawHeight, door, solidTiles, interTiles: [door], ...opts });
   // Open a real approach through boundary fences, not a single isolated tile.
   for (let j = door[1] + 1; j <= door[1] + 3; j++) {
     set(s, door[0], j, tileAt(s, door[0], j) === T.ROAD ? T.ROAD : T.PATH);
@@ -85,16 +86,20 @@ const NPC_LOOKS = [
   { gender: "boy", outfit: { ...defaultOutfit("boy"), top: "#c0392b", cap: "cap", skin: "#8d5a3b" } },
 ];
 export const lookFor = (i) => NPC_LOOKS[i % NPC_LOOKS.length];
+const genderLook = (gender, i) => {
+  const looks = NPC_LOOKS.map((look, index) => ({ look, index })).filter(({ look }) => look.gender === (gender === "female" ? "girl" : "boy"));
+  return looks[i % looks.length].look;
+};
 function npc(s, x, y, opts) { reserve(s, x - 1, y - 1, 3, 3); return addObj(s, { kind: "npc", x, y, fx: x, fy: y, hx: x, hy: y, dir: 0, frame: 0, look: lookFor(opts.lookIdx ?? Math.floor(hash(x, y) * 7)), voice: { pitch: 0.8 + hash(y, x) * 0.8, rate: 0.9 + hash(x, x) * 0.3 }, solidTiles: [], interTiles: [], ...opts }); }
 
 const TREE_SETS = {
-  village: [["tree_apple", 1.3], ["tree_apple2", 1.3], ["t_fruit_tree1", 0.75], ["t_flower_tree1", 0.75], ["tree_round", 1.4]],
+  village: [["tree_apple", 1.3], ["tree_apple2", 1.3], ["t_fruit_tree1", 0.75], ["t_flower_tree1", 0.75], ["tree_round", 1.4], ["pack_summer_tree_large", 0.3], ["pack_summer_tree_medium", 0.33], ["pack_summer_tree_small", 0.35]],
   forest: [["tree_dark", 1.3], ["tree_big", 1.3], ["tree_dark2", 1.3], ["t_tree1", 0.8], ["t_tree2", 0.8], ["t_autumn_tree1", 0.8]],
   ridge: [["t_christmas_tree1", 0.8], ["t_moss_tree1", 0.8], ["tree_dark", 1.2]],
   lake: [["t_palm_tree1_1", 0.8], ["t_palm_tree2_1", 0.8]],
   mountain: [["t_christmas_tree1", 0.75], ["pine_bush", 1.2]],
   snow: [["t_snow_christmass_tree1", 0.75], ["t_snow_tree1", 0.75]],
-  tea: [["t_moss_tree1", 0.8], ["t_tree2", 0.8]],
+  tea: [["t_moss_tree1", 0.8], ["t_tree2", 0.8], ["pack_summer_tree_medium", 0.33]],
 };
 function tree(s, x, y, set) { const list = TREE_SETS[set]; const [img, sc] = list[Math.floor(hash(x, y, 5) * list.length)]; s.reserved[idx(s, x, y)] = 1; return addObj(s, { kind: "tree", img, s: sc * (0.9 + hash(y, x, 2) * 0.2), x, y, solidTiles: [[x, y]], flip: hash(x, y, 9) > 0.5 }); }
 
@@ -166,14 +171,14 @@ export function buildOverworld(E) {
   for (let i = 0; i < 260; i++) { const x = Math.floor(hash(i, 1, 77) * W), y = Math.floor(hash(1, i, 77) * H); if (tileAt(s, x, y) === T.GRASS) set(s, x, y, T.FLOWER); }
 
   // ---- Start Village ----
-  const home = building(s, 53, 38, 1.5, { name: "Anandhu's House", tint: "#c0392b", enter: () => E.enterInterior("home") , emblem: "AK" });
+  const home = building(s, 53, 38, 1.2, { name: "Anandhu's House", img: "pack_summer_house", drawWidth: 135, drawHeight: 180, doorFraction: 0.52, enter: () => E.enterInterior("home"), emblem: "AK" });
   prop(s, 63, 42, "notice", { interact: () => E.modal("stack"), label: "Notice Board" });
   prop(s, 66, 41, "shed", { w: 2, interact: () => E.bikeShed(), label: "Bicycle Shed" });
   prop(s, 59, 44, "mailbox", { interact: () => E.modal("contact"), label: "Mailbox" });
   prop(s, 62, 51, "talk", { interact: () => E.modal("contact"), label: "Let's Talk" });
   prop(s, 50, 45, "sign", { glow: true, interact: () => E.say({ speaker: "Signpost", pages: ["← Campus Quarter (Clubs) · ↑ Tea Hills & Hackathon Ridge", "→ Code Colony (Projects) · ↓ Memory Lane, Friends' Village & the Lake"] }) });
   [[52, 40], [69, 40], [52, 54], [69, 54]].forEach(([x, y]) => prop(s, x, y, "lamp", { lamp: true }));
-  sprite(s, 65, 52, "well", 1);
+  sprite(s, 65, 52, "pack_summer_well", 0.28);
   npc(s, 66, 49, { name: "Lab Researcher", portrait: "av_33", roam: 3, lookIdx: 4, talk: () => E.npcSay("Lab Researcher", "av_33", P.npcLines.lab) });
 
   // ---- Code Colony ----
@@ -213,16 +218,16 @@ export function buildOverworld(E) {
   summer(13, 78, 'summer_tent', 70); summer(16, 83, 'summer_tent', 60);
   for (const [x,y] of [[10,63],[18,63],[25,61],[32,61],[43,62],[10,72],[43,73],[10,85],[23,85],[32,85],[43,85]]) summer(x,y,'summer_tree',90);
   for (const [x,y] of [[18,75],[37,77],[39,82]]) summer(x,y,'summer_bush',55);
-  P.friends.forEach((f, i) => {
+  P.villageFriends.forEach((f, i) => {
     const [x,y] = findFree(s, 22 + (i % 4) * 3, 66 + Math.floor(i / 4) * 4);
-    npc(s, x, y, { friendId: f.id, name: f.name, portrait: f.portrait, roam: 30, roamBounds: [9,61,37,26], lookIdx: i + 2, talk: () => E.friendTalk(f) });
+    npc(s, x, y, { friendId: f.id, name: f.name, portrait: f.portrait, look: genderLook(f.gender, i), roam: 30, roamBounds: [9,61,37,26], lookIdx: i + 2, talk: () => E.friendTalk(f) });
   });
   addObj(s, { kind: 'bus', img: 'bus_side', x: 20, y: 47, s: .25, solidTiles: [] });
   prop(s, 45, 66, "sign", { glow: true, interact: () => E.say({ speaker: "Thank-You Town", pages: ["The friends, mentors and teammates who helped Anandhu live here.", "Say hi to each of them!"] }) });
 
   // ---- Hackathon Ridge ----
   prop(s, 18, 9, "stage", { w: 4, interact: () => E.modal("hackathons") });
-  prop(s, 30, 8, "tent", { w: 2, color: "#d35400" }); prop(s, 38, 10, "tent", { w: 2, color: "#2980b9" }); prop(s, 24, 13, "tent", { w: 2, color: "#27ae60" });
+  for (const [x, y] of [[30, 8], [38, 10], [24, 13]]) { reserve(s, x - 1, y - 2, 4, 4); sprite(s, x, y, "pack_summer_tent", 0.24); }
   prop(s, 36, 15, "campfire", { fire: true });
   prop(s, 42, 13, "terminal", { interact: () => E.modal("hackathons"), label: "CTF Terminal" });
   prop(s, 34, 24, "sign", { glow: true, interact: () => E.say({ speaker: "Hackathon Ridge", pages: ["Hackers gather here under the same Indian sky as the rest of the world.", "Check the CTF terminal and the stage for Anandhu's hackathon history."] }) });
@@ -269,12 +274,12 @@ export function buildOverworld(E) {
 
   // Street companions use the owner's original animation sheets.
   [["dog", 54, 51], ["cat", 56, 53], ["bird", 57, 50], ["bird", 20, 72], ["cat", 40, 75], ["dog", 30, 82], ["rat", 18, 80]].forEach(([street, x, y]) => addObj(s, { kind: "animal", street, x, y, fx: x, fy: y, hx: x, hy: y, dir: 0, frame: 0, solidTiles: [] }));
-  for (const y of [46, 61]) sprite(s, 105, y, 'woodland_bridge', 0.72, false, { floor: true, x: 103.9, y: y - 0.25 });
+  for (const y of [46, 61]) sprite(s, 105, y, "pack_summer_bridge_horizontal", 0.33, false, { floor: true, x: 103.8, y: y - 0.65 });
 
   // Keep original random scenery out of the summer village, after placing collectibles.
   reserve(s, 9, 61, 37, 26);
   // decorations: rocks, bushes, mushrooms
-  for (let i = 0; i < 160; i++) { const x = Math.floor(hash(i, 3, 31) * W), y = Math.floor(hash(3, i, 31) * H); const t = tileAt(s, x, y); if ((t === T.GRASS || t === T.FLOWER || t === T.DARK || t === T.ROCK) && !s.reserved[idx(s, x, y)] && freeAround(s, x, y)) { const k = ["bush", "bush_small", "rock_small", "mushrooms", "stump", "log", "rock_med", "bush_apple"][i % 8]; s.reserved[idx(s, x, y)] = 1; sprite(s, x, y, k, 1, !["mushrooms", "bush_small"].includes(k)); } }
+  for (let i = 0; i < 160; i++) { const x = Math.floor(hash(i, 3, 31) * W), y = Math.floor(hash(3, i, 31) * H); const t = tileAt(s, x, y); if ((t === T.GRASS || t === T.FLOWER || t === T.DARK || t === T.ROCK) && !s.reserved[idx(s, x, y)] && freeAround(s, x, y)) { const k = ["pack_summer_bush", "bush_small", "pack_summer_rock", "mushrooms", "stump", "log", "rock_med", "bush_apple"][i % 8]; s.reserved[idx(s, x, y)] = 1; sprite(s, x, y, k, k.startsWith("pack_summer_") ? 0.32 : 1, !["mushrooms", "bush_small"].includes(k)); } }
   // banana plants in tea hills
   for (let i = 0; i < 18; i++) { const x = 52 + Math.floor(hash(i, 8) * 32), y = 5 + Math.floor(hash(8, i) * 22); if (tileAt(s, x, y) === T.GRASS && !s.reserved[idx(s, x, y)]) { s.reserved[idx(s, x, y)] = 1; prop(s, x, y, "banana", {}); } }
 
