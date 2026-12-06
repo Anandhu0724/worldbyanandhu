@@ -12,6 +12,9 @@ import { Dialogue } from "./Dialogue";
 import { Modals } from "./Modals";
 import { TouchControls } from "./Touch";
 import { CharPreview } from "./CharPreview";
+import { Button } from "@/components/ui/button";
+import { Map as MapIcon, MoreHorizontal, Volume2, VolumeX, UserRound, ExternalLink } from "lucide-react";
+import { WorldOverlay } from "./WorldOverlay";
 
 const useMedia = (q) => { const [m, setM] = useState(false); useEffect(() => { const mq = matchMedia(q); setM(mq.matches); const f = () => setM(mq.matches); mq.addEventListener("change", f); return () => mq.removeEventListener("change", f); }, [q]); return m; };
 
@@ -19,6 +22,8 @@ export default function GameApp() {
   const screen = useStore((s) => s.screen);
   const [fromSave, setFromSave] = useState(false);
   useEffect(() => {
+    store.set((s) => ({ settings: { ...s.settings, reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches }, debug: { ...s.debug, tools: new URLSearchParams(location.search).get("debug") === "1" } }));
+    if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
     const unlock = () => audio.init();
     window.addEventListener("pointerdown", unlock); window.addEventListener("keydown", unlock);
     loadSprites((p) => store.set({ loadProgress: p })).then(() => {
@@ -99,23 +104,25 @@ function GameScreen({ fromSave }) {
     const ro = new ResizeObserver(() => e.resize()); ro.observe(wrap.current); e.resize();
     const unbind = bindKeyboard(() => { const a = document.activeElement; return !!a && (a.tagName === "INPUT" || a.tagName === "SELECT" || a.tagName === "TEXTAREA"); });
     const kon = (ev) => e.checkKonami(ev.code); window.addEventListener("keydown", kon);
+    const debug = () => store.set((s) => ({ debug: { ...s.debug, enabled: !s.debug.enabled } })); window.addEventListener("game-debug", debug);
     const unload = () => e.save(); window.addEventListener("pagehide", unload);
     e.start(fromSave);
     const prevent = (ev) => ev.preventDefault();
     cvs.current.addEventListener("touchmove", prevent, { passive: false });
-    return () => { ro.disconnect(); unbind(); window.removeEventListener("keydown", kon); window.removeEventListener("pagehide", unload); e.destroy(); engineRef.current = null; };
+    return () => { ro.disconnect(); unbind(); window.removeEventListener("keydown", kon); window.removeEventListener("game-debug", debug); window.removeEventListener("pagehide", unload); e.destroy(); engineRef.current = null; };
   }, []);
   useEffect(() => { if (touch && portrait) { setTip(true); const t = setTimeout(() => setTip(false), 5000); return () => clearTimeout(t); } setTip(false); }, [touch, portrait]);
   const docked = touch && portrait && showControls;
   return (
     <div className="flex h-full flex-col">
       <div ref={wrap} className="relative min-h-0 flex-1 select-none">
-        <canvas ref={cvs} className="game-canvas absolute inset-0 h-full w-full" />
+        <canvas ref={cvs} tabIndex={0} aria-label="Anandhu's World game" className="game-canvas absolute inset-0 h-full w-full" />
         <Hud />
         <Dialogue />
         <Modals />
+        <WorldOverlay />
         {touch && showControls && !docked && <TouchControls docked={false} />}
-        <button onClick={() => (touch ? store.set((s) => ({ settings: { ...s.settings, showControls: !s.settings.showControls } })) : setDeskCtl((v) => !v))} className="pointer-events-auto absolute left-2 top-[7.25rem] z-20 pixel-btn sm:top-[4.25rem] bg-panel px-2 py-0.5 text-xs text-panel-foreground sm:left-3">🎮 {(touch ? showControls : deskCtl) ? "Hide" : "Show"} controls</button>
+        <button onClick={() => (touch ? store.set((s) => ({ settings: { ...s.settings, showControls: !s.settings.showControls } })) : setDeskCtl((v) => !v))} className="pointer-events-auto absolute left-2 top-[8rem] z-20 pixel-btn sm:top-[4.25rem] bg-panel px-2 py-0.5 text-xs text-panel-foreground sm:left-3">🎮 {(touch ? showControls : deskCtl) ? "Hide" : "Show"} controls</button>
         {!touch && deskCtl && <TouchControls docked={false} />}
         {tip && <button onClick={() => { setTip(false); try { document.documentElement.requestFullscreen?.().catch(() => {}); screen.orientation?.lock?.("landscape").catch(() => {}); } catch {} }} className="absolute inset-x-4 top-24 z-50 pixel-box bg-card p-3 text-center text-base text-card-foreground">📱 Landscape gives you a bigger view. Rotate your phone for the best experience.<span className="block text-sm text-muted-foreground">Tap to dismiss</span></button>}
       </div>
@@ -127,28 +134,28 @@ function GameScreen({ fromSave }) {
 function Hud() {
   const pl = useStore((s) => s.player); const zone = useStore((s) => s.zone); const banner = useStore((s) => s.banner); const toasts = useStore((s) => s.toasts);
   const hud = useStore((s) => s.hud); const muted = useStore((s) => s.settings.muted);
+  const clock = useStore((s) => s.worldTime);
   const mini = useRef<HTMLCanvasElement>(null);
   useEffect(() => { const id = setInterval(() => { if (mini.current && engineRef.current) engineRef.current.renderMinimap(mini.current); }, 500); return () => clearInterval(id); }, []);
-  const nav = [["About", "about"], ["Projects", "projects"], ["Clubs", "clubs"], ["Memories", "memories"], ["Badges", "badges"], ["Friends", "friends"], ["GitHub", "repos"], ["Contact", "contact"]];
   const go = (t) => { audio.play("page"); store.set({ modal: { type: t }, dialogue: null }); };
   return (
     <div className="pointer-events-none absolute inset-0 z-10">
       <div className="pointer-events-auto absolute left-2 top-2 flex max-w-[calc(100%-1rem)] items-center gap-2 pixel-box bg-panel p-1.5 pr-3 text-panel-foreground sm:left-3 sm:top-3 sm:max-w-sm">
         <img src={portraitUrl(P.profile.portrait)} alt="" className="h-10 w-10 shrink-0 rounded border-2 border-border object-cover" />
-        <div className="min-w-0"><div className="truncate font-pixel text-[9px]">{pl.name}</div><div className="hidden truncate text-xs text-muted sm:block">Exploring the world of Anandhu Krishnan</div><div className="truncate text-sm text-secondary">📍 {zone}</div></div>
+        <div className="min-w-0"><div className="truncate font-pixel text-[9px]">{pl.name}</div><div className="truncate text-sm text-secondary">📍 {zone}</div><div className="text-xs" aria-label="Indian Standard Time">{clock.phase === "Night" ? "☾" : "☀"} {clock.label} · {clock.phase}</div></div>
       </div>
-      <nav aria-label="DevNav" className="pointer-events-auto absolute right-2 top-16 flex max-w-[calc(100%-1rem)] gap-1 overflow-x-auto pixel-box bg-panel p-1 text-panel-foreground sm:right-3 sm:top-3 sm:max-w-[72%] sm:flex-wrap sm:justify-end">
-        {nav.map(([l, t]) => <button key={t} onClick={() => go(t)} className="shrink-0 rounded px-2 py-1 text-sm hover:bg-white/15">{l}</button>)}
-        <a href={P.contact.classic} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded bg-secondary px-2 py-1 text-sm text-secondary-foreground">Classic View ↗</a>
-        <button onClick={() => go("map")} className="shrink-0 rounded px-2 py-1 text-sm hover:bg-white/15" aria-label="Map">🗺</button>
-        <button onClick={() => go("menu")} className="shrink-0 rounded px-2 py-1 text-sm hover:bg-white/15" aria-label="Menu">☰</button>
-        <button onClick={() => { const s = store.get().settings; const n = { ...s, muted: !s.muted }; store.set({ settings: n }); audio.setVolumes(n); }} className="shrink-0 rounded px-2 py-1 text-sm hover:bg-white/15" aria-label={muted ? "Unmute" : "Mute"}>{muted ? "🔇" : "🔊"}</button>
+      <nav aria-label="DevNav" className="pointer-events-auto absolute right-2 top-20 flex max-w-[calc(100%-1rem)] items-center gap-1 pixel-box bg-panel p-1 text-panel-foreground sm:right-3 sm:top-3">
+        <Button variant="ghost" size="icon" title="Map" aria-label="Map" onClick={() => go("map")}><MapIcon /></Button>
+        <Button variant="ghost" size="icon" title="More" aria-label="More" onClick={() => go("menu")}><MoreHorizontal /></Button>
+        <Button variant="ghost" size="icon" title={muted ? "Audio: off" : "Audio: on"} aria-label="Audio" aria-pressed={!muted} onClick={() => { const n = { ...store.get().settings, muted: !store.get().settings.muted }; store.set({ settings: n }); audio.setVolumes(n); engineRef.current?.save(); }}>{muted ? <VolumeX /> : <Volume2 />}</Button>
+        <Button asChild variant="secondary" className="h-9 px-2 font-body text-sm"><a href={P.contact.classic} target="_blank" rel="noopener noreferrer">Classic View <ExternalLink className="size-3" /></a></Button>
+        <Button variant="ghost" size="icon" title="About Anandhu" aria-label="About" onClick={() => go("about")}><UserRound /></Button>
       </nav>
       <button onClick={() => go("map")} className="pointer-events-auto absolute right-3 top-32 hidden overflow-hidden pixel-box bg-panel sm:block" aria-label="Open map"><canvas ref={mini} width={120} height={90} className="game-canvas block h-[90px] w-[120px]" /></button>
-      {banner && <div key={banner} className="absolute left-1/2 top-0 -translate-x-1/2 animate-banner pixel-box bg-card px-6 py-2 font-pixel text-[10px] text-card-foreground sm:text-xs">{banner}</div>}
+      {banner && <div key={banner} className="pointer-events-none absolute left-1/2 top-40 max-w-[calc(100%-1rem)] -translate-x-1/2 animate-banner pixel-box bg-card px-6 py-2 font-pixel text-[10px] text-card-foreground sm:text-xs">{banner}</div>}
       {hud.underwater && <div className="pointer-events-auto absolute left-3 top-28 flex items-center gap-2 pixel-box bg-panel p-2 text-panel-foreground"><span className="text-sm">O₂</span><div className="h-3 w-28 rounded bg-black/40"><div className="h-full rounded bg-accent transition-[width]" style={{ width: `${hud.oxygen * 100}%` }} /></div><button onClick={() => engineRef.current?.surface()} className="pixel-btn bg-accent px-2 text-sm text-accent-foreground">Surface ⬆</button></div>}
       {(hud.mode !== "walk") && <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded bg-panel px-3 py-1 text-sm text-panel-foreground">{{ bike: "🚲 Cycling", surf: "🏄 Surfing", climb: "🧗 Climbing", scuba: "🤿 Diving" }[hud.mode]}</div>}
-      <div className="absolute left-1/2 top-14 flex -translate-x-1/2 flex-col items-center gap-2">{toasts.map((t) => <div key={t.id} className="animate-toast pixel-box bg-card px-4 py-1.5 text-base text-card-foreground">{t.text}</div>)}</div>
+      <div className="pointer-events-none absolute left-1/2 top-52 flex max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col items-center gap-2">{toasts.map((t) => <div key={t.id} className="animate-toast pixel-box bg-card px-4 py-1.5 text-base text-card-foreground">{t.text}</div>)}</div>
     </div>
   );
 }

@@ -15,9 +15,10 @@ export const input = {
 const KEYMAP = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", KeyE: "a", Enter: "a", Space: "a", ShiftLeft: "b", ShiftRight: "b", KeyB: "b", KeyC: "c", Escape: "menu", KeyM: "map" };
 function track(k) { if (["up", "down", "left", "right"].includes(k)) { input.order = [k, ...input.order.filter((x) => x !== k)]; } }
 let guardUntil = 0;
-export function guardInput(ms = 200) { guardUntil = performance.now() + ms; input.pressed.clear(); }
+export function guardInput(ms = 200) { guardUntil = performance.now() + ms; input.pressed.clear(); input.held.clear(); input.order = []; }
 export function bindKeyboard(isTyping: () => boolean) {
   const down = (e: KeyboardEvent) => {
+    if (e.code === "F3") { e.preventDefault(); if (!e.repeat) window.dispatchEvent(new Event("game-debug")); return; }
     if (isTyping() || performance.now() < guardUntil) return;
     const k = KEYMAP[e.code]; if (!k) return;
     if (["up", "down", "left", "right", "a"].includes(k) && (e.target as HTMLElement)?.closest?.("[data-ui-modal]")) return;
@@ -25,7 +26,7 @@ export function bindKeyboard(isTyping: () => boolean) {
     track(k); input.press(k);
   };
   const up = (e: KeyboardEvent) => { const k = KEYMAP[e.code]; if (k) input.release(k); };
-  const blur = () => input.held.clear();
+  const blur = () => { input.held.clear(); input.pressed.clear(); input.order = []; };
   window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("blur", blur);
   return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", blur); };
 }

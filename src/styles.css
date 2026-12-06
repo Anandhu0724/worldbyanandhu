@@ -188,3 +188,18 @@
 @utility animate-banner { animation: banner-in 2.6s ease-in-out forwards; }
 @keyframes float-up { 0% { opacity: 0; transform: translateY(8px); } 10%, 90% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; } }
 @utility animate-toast { animation: float-up 3.2s ease forwards; }
+
+@font-face { font-family: "Pixelify Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("/__l5e/assets-v1/f4f397ed-1b65-49c3-8d48-1dc886bc4e36/pixelify-regular.ttf") format("truetype"); }
+
+@font-face { font-family: "Pixelify Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("/__l5e/assets-v1/6cdaad84-a728-407e-bbdd-80540989463b/pixelify-semibold.ttf") format("truetype"); }
+
+@font-face { font-family: "Pixelify Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("/__l5e/assets-v1/87372ad6-adda-4a04-9297-d3d1b323ae7d/pixelify-bold.ttf") format("truetype"); }
+
+@font-face { font-family: "Press Start 2P"; font-style: normal; font-weight: 400; font-display: swap; src: url("/__l5e/assets-v1/71ffc2a9-1f8a-4193-b5ee-faace120cf84/press-start.ttf") format("truetype"); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+@media (prefers-color-scheme: dark) {
+  :root { --card: oklch(0.25 0.03 260); --card-foreground: oklch(0.96 0.02 85); --muted: oklch(0.32 0.03 260); --muted-foreground: oklch(0.77 0.02 85); --input: oklch(0.4 0.03 260); }
+}

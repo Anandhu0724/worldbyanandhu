@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { virtualPress, virtualRelease } from "@/game/input";
 import { store, useStore } from "@/game/store";
 import { engineRef } from "@/game/engineRef";
+import { guardInput } from "@/game/input";
 import { audio } from "@/game/audio";
 
 const DIRS = ["up", "down", "left", "right"];
@@ -25,7 +26,7 @@ function DPad() {
 }
 function Btn({ k, label, className = "", onTap }: any) {
   return <button aria-label={label} className={"grid touch-none select-none place-items-center rounded-full border-2 border-white/50 font-pixel text-white shadow-lg active:scale-95 " + className}
-    onPointerDown={(e) => { e.preventDefault(); audio.init(); if (onTap) return onTap(); const s = store.get(); if (k === "a" && s.dialogue) { window.dispatchEvent(new Event("game-a")); return; } if (k === "b" && s.modal) { store.set({ modal: null }); return; } virtualPress(k); }}
+    onPointerDown={(e) => { e.preventDefault(); audio.init(); if (onTap) return onTap(); const s = store.get(); if (k === "a" && s.dialogue) { window.dispatchEvent(new Event("game-a")); return; } if (k === "b" && s.modal) { guardInput(); store.set({ modal: null }); engineRef.current?.canvas.focus(); return; } virtualPress(k); }}
     onPointerUp={() => k && virtualRelease(k)} onPointerCancel={() => k && virtualRelease(k)} onPointerLeave={() => k && virtualRelease(k)}>{label}</button>;
 }
 export function TouchControls({ docked }: { docked: boolean }) {

@@ -10,9 +10,12 @@ import { ZONES } from "@/game/world";
 import * as P from "@/game/data/portfolio";
 import { CharPreview } from "./CharPreview";
 import { Engine } from "@/game/engine";
+import { loadPhoto, releasePhotos } from "@/game/photos";
+import { explorationGoals } from "@/game/quests";
+import { Button } from "@/components/ui/button";
 
 const E = () => engineRef.current;
-export const closeModal = () => { guardInput(); audio.play("menu"); store.set({ modal: null }); };
+export const closeModal = () => { guardInput(); releasePhotos(); audio.play("menu"); store.set({ modal: null }); requestAnimationFrame(() => engineRef.current?.canvas.focus()); };
 const open = (type, data?) => { audio.play("page"); store.set({ modal: { type, data } }); };
 const ext = { target: "_blank", rel: "noopener noreferrer" };
 
@@ -22,11 +25,11 @@ function Shell({ title, children, wide = false, back }: any) {
     const el = ref.current; const prev = document.activeElement as HTMLElement;
     el?.querySelector<HTMLElement>("button, a, input, select")?.focus();
     const k = (e: KeyboardEvent) => {
-      if (e.code === "Escape") { e.preventDefault(); closeModal(); } else if (e.code === "KeyB" && !(e.target as HTMLElement)?.matches?.("input")) { e.preventDefault(); back ? back() : closeModal(); }
+      if (e.code === "Escape") { e.preventDefault(); closeModal(); } else if (e.code === "KeyB" && !(e.target as HTMLElement)?.matches?.("input, textarea, select")) { e.preventDefault(); closeModal(); }
       if (e.key === "Tab" && el) { const f = [...el.querySelectorAll<HTMLElement>("button, a[href], input, select, [tabindex]")].filter((x) => !x.hasAttribute("disabled")); if (!f.length) return; const first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
     };
     window.addEventListener("keydown", k);
-    return () => { window.removeEventListener("keydown", k); prev?.focus?.(); };
+    return () => { window.removeEventListener("keydown", k); if (prev?.isConnected) prev.focus?.(); else engineRef.current?.canvas.focus(); };
   }, [back]);
   return (
     <div className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center bg-black/55 p-2 sm:p-6" data-ui-modal onMouseDown={(e) => e.target === e.currentTarget && closeModal()}>
@@ -34,6 +37,7 @@ function Shell({ title, children, wide = false, back }: any) {
         <div className="flex items-center justify-between gap-2 border-b-4 border-border bg-secondary px-4 py-2">
           <h2 className="min-w-0 truncate font-pixel text-[11px] sm:text-sm">{title}</h2>
           <div className="flex shrink-0 gap-2">
+            <Button variant="ghost" aria-label="Close with B" onClick={closeModal} className="pixel-btn h-auto bg-card px-2 py-0.5 font-body text-sm">B</Button>
             {back && <button onClick={back} className="pixel-btn bg-card px-2 py-0.5 text-sm">◀ Back</button>}
             <button onClick={closeModal} aria-label="Close" className="pixel-btn bg-primary px-2 py-0.5 text-sm text-primary-foreground">✕</button>
           </div>
@@ -43,16 +47,17 @@ function Shell({ title, children, wide = false, back }: any) {
     </div>
   );
 }
-const Btn = ({ children, onClick, className = "", ...r }: any) => <button onClick={onClick} className={"pixel-btn bg-muted px-3 py-1.5 text-base hover:bg-secondary " + className} {...r}>{children}</button>;
+const Btn = ({ children, onClick, className = "", ...r }: any) => <Button variant="ghost" onClick={onClick} className={"pixel-btn h-auto whitespace-normal bg-muted px-3 py-1.5 font-body text-base hover:bg-secondary " + className} {...r}>{children}</Button>;
 const LinkBtn = ({ href, children, className = "" }: any) => href ? <a href={href} {...ext} className={"pixel-btn inline-block bg-accent px-3 py-1.5 text-base text-accent-foreground " + className}>{children}</a> : <span className={"pixel-btn inline-block cursor-not-allowed bg-muted px-3 py-1.5 text-base opacity-60 " + className}>{children} (coming soon)</span>;
 
-function Photo({ src, caption }: any) {
-  const ok = src && P.availableImages.has(src);
+function Photo({ src, caption, consent = true }: any) {
+  const [url, setUrl] = useState(null);
+  useEffect(() => { let active = true; setUrl(null); if (consent && src && P.availableImages.has(src)) loadPhoto(P.imageSources[src] || src).then((value) => { if (active) setUrl(value); }); return () => { active = false; }; }, [src, consent]);
   return (
     <figure className="overflow-hidden rounded border-4 border-border bg-muted">
-      {ok ? <img src={"/" + src} alt={caption} loading="lazy" className="aspect-video w-full object-cover" /> : (
+      {url ? <img src={url} onError={() => setUrl(null)} alt={caption} loading="lazy" className="aspect-video w-full object-cover" /> : (
         <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 bg-[repeating-linear-gradient(45deg,var(--color-muted),var(--color-muted)_12px,var(--color-input)_12px,var(--color-input)_24px)] text-muted-foreground">
-          <span className="font-pixel text-2xl">🖼</span><span className="text-sm">Screenshot coming soon</span>
+          <span className="font-pixel text-2xl">{consent ? "🖼" : "♟"}</span><span className="text-sm">{consent ? "Screenshot coming soon" : "Photo coming soon"}</span>
         </div>)}
       <figcaption className="px-2 py-1 text-sm">{caption}</figcaption>
     </figure>
@@ -73,11 +78,11 @@ export function Modals() {
     case "clubs": return <Shell title="Clubs · Campus Quarter" wide><div className="grid gap-3 sm:grid-cols-2">{P.clubs.map((c) => <div key={c.id} className="rounded border-4 border-border bg-muted p-3"><div className="flex items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: c.color }} /><h3 className="font-pixel text-[10px] leading-relaxed">{c.name}</h3></div><p className="text-base text-muted-foreground">{c.role}</p><div className="mt-2 flex flex-wrap gap-2"><Btn onClick={() => open("club", c)}>Details</Btn><Visit name={c.name} /></div></div>)}</div></Shell>;
     case "club": return <Shell title={d.name} back={() => open("clubs")}><p><b>Role:</b> {d.role}</p><p><b>Period:</b> {d.period}</p><p className="mt-2">{d.description}</p><h4 className="mt-3 font-pixel text-[10px]">Events & achievements</h4><List items={d.events} /><div className="mt-3 grid grid-cols-2 gap-2">{(d.photos.length ? d.photos : ["", ""]).map((s, i) => <Photo key={i} src={s} caption={`${d.name} photo ${i + 1}`} />)}</div></Shell>;
     case "memories": return <Shell title="Memories · Timeline" wide><ol className="relative ml-3 border-l-4 border-border">{P.memories.map((x) => <li key={x.id} className="mb-4 ml-4"><span className="absolute -left-[10px] mt-1.5 h-4 w-4 rounded-sm border-2 border-border bg-secondary" /><div className="text-sm text-muted-foreground">{x.year}</div><button className="text-left font-semibold underline-offset-2 hover:underline" onClick={() => open("memory", x)}>{x.title}</button><p className="text-base">{x.caption}</p></li>)}</ol><Btn onClick={() => { closeModal(); E()?.travelTo("memory"); }}>🚶 Walk Memory Lane</Btn></Shell>;
-    case "memory": return <Shell title={d.title} back={() => open("memories")}><Photo src={d.image} caption={d.title} /><p className="mt-2 text-sm text-muted-foreground">{d.year}</p><p>{d.caption}</p></Shell>;
+    case "memory": return <Shell title={d.title} back={() => open("memories")}><Photo src={d.image} caption={d.title} consent={d.consent === true} /><p className="mt-2 text-sm text-muted-foreground">{d.year}</p><p>{d.caption}</p></Shell>;
     case "badges": return <Shell title="Hall of Fame · Badges"><div className="grid grid-cols-2 gap-3">{P.badges.map((b) => <button key={b.id} onClick={() => open("badge", b)} className="flex flex-col items-center gap-2 rounded border-4 border-border bg-muted p-3 hover:bg-secondary"><span className="grid h-14 w-14 place-items-center rounded-full border-4 border-border font-pixel text-white" style={{ background: b.color }}>★</span><span className="text-center text-base">{b.name}</span></button>)}</div><div className="mt-3"><Visit name="Hall of Fame" /></div></Shell>;
     case "badge": return <Shell title={d.name} back={() => open("badges")}><div className="flex items-center gap-3"><span className="grid h-16 w-16 shrink-0 place-items-center rounded-full border-4 border-border font-pixel text-xl text-white" style={{ background: d.color }}>★</span><List items={d.items} /></div><div className="mt-3"><Photo src={d.photos[0] || ""} caption={d.name} /></div></Shell>;
     case "hackathons": return <Shell title="Hackathon Ridge · CTF Terminal"><div className="rounded border-4 border-border bg-[oklch(0.18_0.04_150)] p-3 font-mono text-base text-[oklch(0.85_0.2_150)]"><p>$ cat hackathons.log</p>{P.hackathons.map((h) => <p key={h.name}>&gt; {h.name} — <span className="text-white">{h.role}</span></p>)}<p className="animate-blink">_</p></div></Shell>;
-    case "friends": return <Shell title="Friends' Village"><p className="mb-3">The people who helped Anandhu along the way.</p><div className="space-y-2">{P.friends.map((f) => <div key={f.id} className="flex items-center gap-3 rounded border-4 border-border bg-muted p-2"><img src={portraitUrl(f.portrait)} alt="" className="h-12 w-12 shrink-0 rounded object-cover" /><div className="min-w-0 flex-1"><div className="font-semibold">{f.name}</div><div className="text-sm text-muted-foreground">{f.role}</div><div className="text-sm">{f.howTheyHelped}</div></div><Btn onClick={() => { closeModal(); E()?.travelToBuilding(f.name + "'s House"); }}>Visit</Btn></div>)}</div></Shell>;
+    case "friends": return <Shell title="Friends' Village"><p className="mb-3">The people who helped Anandhu along the way.</p><div className="space-y-2">{P.friends.map((f) => <div key={f.id} className="flex items-center gap-3 rounded border-4 border-border bg-muted p-2"><div className="w-16 shrink-0 text-center"><span className="text-3xl text-muted-foreground" aria-hidden="true">♟</span><div className="text-xs text-muted-foreground">Photo coming soon</div></div><div className="min-w-0 flex-1"><div className="font-semibold">{f.name}</div><div className="text-sm text-muted-foreground">{f.role}</div><div className="text-sm">{f.howTheyHelped}</div></div><Btn onClick={() => { closeModal(); E()?.travelToBuilding(f.name + "'s House"); }}>Visit</Btn></div>)}</div></Shell>;
     case "ask": return <Shell title="Ask the Guide"><AskGuide /></Shell>;
     case "repos": return <Repos />;
     case "repo": return <Shell title={d.name} back={() => open("repos")}><p>{d.description}</p><p className="mt-2 text-sm text-muted-foreground">{d.language && <>Language: {d.language} · </>}★ {d.stars}</p><div className="mt-3 flex flex-wrap gap-2"><LinkBtn href={d.url}>View on GitHub</LinkBtn>{d.live && <LinkBtn href={d.live}>Open Live Site</LinkBtn>}</div></Shell>;
@@ -89,8 +94,11 @@ export function Modals() {
     case "map": return <MapModal />;
     case "menu": return <Menu />;
     case "stats": return <Stats />;
+    case "quests": return <Quests />;
+    case "onboarding": return <Onboarding />;
+    case "debug": return <DebugTools />;
     case "controls": return <Shell title="Controls" back={() => open("menu")}><ul className="space-y-1"><li><b>Move:</b> WASD / Arrow keys / D-Pad</li><li><b>Talk / interact:</b> E, Enter, Space or A</li><li><b>Run:</b> hold Shift or B (after you get the Running Shoes)</li><li><b>Bicycle:</b> C or the 🚲 button · bell: B while riding</li><li><b>Menu:</b> Esc · <b>Map:</b> M</li><li><b>Close windows:</b> Esc or B</li><li>Gamepads work too.</li></ul></Shell>;
-    case "credits": return <Shell title="Credits" back={() => open("menu")}><p className="font-pixel text-xs">World created by Anandhu Krishnan</p><p className="mt-3">With thanks to:</p><List items={P.friends.map((f) => f.name)} /><p className="mt-3 text-sm text-muted-foreground">Pixel art packs: CraftPix.net free assets (trees, farm animals, paths, home tiles, fantasy avatars). Music, sounds and characters are generated in code.</p></Shell>;
+    case "credits": return <Shell title="Credits" back={() => open("menu")}><p className="font-pixel text-xs">World created by Anandhu Krishnan</p><p className="mt-3">With thanks to:</p><List items={P.friends.map((f) => f.name)} /><p className="mt-3 text-sm text-muted-foreground">Pixel art packs: CraftPix.net free assets (trees, farm animals, paths, home tiles, fantasy avatars). Music and sounds are generated in code. Fonts: Pixelify Sans and Press Start 2P, SIL Open Font License.</p><div className="mt-3 flex flex-wrap gap-2"><LinkBtn href={P.contact.classic}>Classic View ↗</LinkBtn><Btn onClick={() => open("contact")}>Report an error or request removal</Btn></div></Shell>;
     default: return null;
   }
 }
@@ -147,7 +155,7 @@ function Settings() {
   const Tog = ({ k, label }) => <label className="flex items-center justify-between gap-2"><span>{label}</span><input type="checkbox" checked={!!s[k]} onChange={(e) => set(k, e.target.checked)} className="h-5 w-5 accent-[var(--color-primary)]" /></label>;
   return <Shell title="Settings" back={() => open("menu")}><div className="space-y-2"><Slider k="master" label="Master" /><Slider k="music" label="Music" /><Slider k="sfx" label="SFX" /><Slider k="voice" label="Voice" /><Slider k="ambience" label="Ambience" />
     <label className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2"><span>Text speed</span><select value={s.textSpeed} onChange={(e) => set("textSpeed", +e.target.value)} className="rounded border-2 border-border bg-muted px-2 py-1"><option value={1}>Slow</option><option value={2}>Normal</option><option value={3}>Fast</option></select></label>
-    <Tog k="muted" label="Mute all" /><Tog k="spokenVoice" label="Spoken voices (text-to-speech)" /><Tog k="reducedMotion" label="Reduced motion" /><Tog k="highContrast" label="High-contrast dialogue" /><Tog k="rain" label="Light rain" /><Tog k="showControls" label="Show on-screen controls" />
+    <Tog k="lowGraphics" label="Low Graphics" /><Tog k="muted" label="Mute all" /><Tog k="spokenVoice" label="Spoken voices (text-to-speech)" /><Tog k="reducedMotion" label="Reduced motion" /><Tog k="highContrast" label="High-contrast dialogue" /><Tog k="rain" label="Light rain" /><Tog k="showControls" label="Show on-screen controls" />
   </div></Shell>;
 }
 
@@ -167,8 +175,33 @@ function Stats() {
 
 function Menu() {
   const [confirm, setConfirm] = useState(false);
-  const items = [["▶ Resume", () => closeModal()], ["💬 Ask the Guide", () => open("ask")], ["👕 Wardrobe", () => open("wardrobe")], ["🗺 Map", () => open("map")], ["📊 Explorer Tracker", () => open("stats")], ["⚙ Settings", () => open("settings")], ["🎮 Controls", () => open("controls")], ["⭐ Credits", () => open("credits")]];
+  const items = [["▶ Resume", () => closeModal()], ["Projects", () => open("projects")], ["Clubs", () => open("clubs")], ["Memories", () => open("memories")], ["Badges", () => open("badges")], ["Friends", () => open("friends")], ["GitHub", () => open("repos")], ["Contact", () => open("contact")], ["💬 Ask the Guide", () => open("ask")], ["👕 Wardrobe", () => open("wardrobe")], ["🗺 Map", () => open("map")], ["📊 Explorer Tracker", () => open("stats")], ["⚙ Settings", () => open("settings")], ["🎮 How to Play", () => open("onboarding")], ["✧ Exploration Journal", () => open("quests")], ["⭐ Credits", () => open("credits")]];
   return <Shell title="Menu"><div className="grid gap-2">{items.map(([l, f]) => <Btn key={l} onClick={f} className="text-left">{l}</Btn>)}
+    <LinkBtn href={P.contact.classic}>Classic View ↗</LinkBtn>
     {!confirm ? <Btn onClick={() => setConfirm(true)} className="bg-destructive text-left text-destructive-foreground">🗑 Reset Progress</Btn> : <div className="rounded border-4 border-destructive p-2"><p>Erase your save and start over?</p><div className="mt-2 flex gap-2"><Btn className="bg-destructive text-destructive-foreground" onClick={() => { E()?.destroy(); Engine.reset(); location.reload(); }}>Yes, reset</Btn><Btn onClick={() => setConfirm(false)}>Cancel</Btn></div></div>}
   </div></Shell>;
+}
+
+function Onboarding() {
+  const [skip, setSkip] = useState(false); const [touch, setTouch] = useState(false);
+  useEffect(() => setTouch(matchMedia("(pointer: coarse)").matches), []);
+  const finish = () => { try { localStorage.setItem("aw-skip-help", String(skip)); } catch {} closeModal(); };
+  return <Shell title="How to Play"><ul className="space-y-2">
+    <li><b>Move:</b> {touch ? "Direction pad" : "Arrow keys / WASD"}</li><li><b>Interact:</b> {touch ? "A" : "E / Enter / Space"}</li>
+    <li><b>Run:</b> {touch ? "Hold B" : "Hold Shift"} after the Guide gives you shoes</li><li><b>Bicycle:</b> {touch ? "🚲" : "C"} after visiting the shed</li>
+    <li><b>Equipment:</b> collect a surfboard at the dock and climbing gear at the mountain base; dive at the dock's end</li>
+    <li><b>Menu:</b> {touch ? "☰" : "Escape"} · <b>Map:</b> {touch ? "🗺" : "M"}</li>
+  </ul><p className="my-3 border-l-4 border-primary pl-3">In a hurry? Use Map to jump anywhere, or More for projects and memories. Classic View ↗ is always in the top bar.</p>
+    <label className="mb-3 flex items-center gap-2"><input type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} /> Don't show again</label>
+    <div className="flex gap-2"><Btn onClick={finish}>Let's explore</Btn><Btn onClick={finish}>Skip</Btn></div>
+  </Shell>;
+}
+function Quests() {
+  const stats = useStore((s) => s.stats);
+  return <Shell title="Exploration Journal"><div className="space-y-4">{explorationGoals(stats).map((g) => <div key={g.id} className="border-b-2 border-border pb-3"><div className="flex justify-between gap-2"><b>{g.done >= g.total ? "★" : "☆"} {g.title}</b><span>{g.done}/{g.total}</span></div><p className="text-sm">{g.detail}</p><progress aria-label={g.title} value={g.done} max={g.total} className="my-2 h-3 w-full accent-[var(--color-success)]" /><Btn onClick={() => { closeModal(); E()?.travelTo(g.target); }}>Visit region →</Btn></div>)}</div></Shell>;
+}
+function DebugTools() {
+  const debug = useStore((s) => s.debug); const [collision, setCollision] = useState(E()?.collision !== false);
+  if (!debug.tools) return null;
+  return <Shell title="World tester"><div className="grid grid-cols-2 gap-2">{ZONES.map((z) => <Btn key={z.id} onClick={() => { closeModal(); E()?.travelTo(z.id); }}>{z.name}</Btn>)}</div><div className="mt-3 flex flex-wrap gap-2"><Btn onClick={() => { const e = E(); if (!e) return; Object.assign(e.flags, { shoes: true, bike: true, board: true, gear: true }); store.set((s) => ({ hud: { ...s.hud, canBike: true } })); toast("Equipment unlocked"); }}>All equipment</Btn><Btn onClick={() => { const e = E(); if (!e) return; P.techStack.forEach((_, i) => e.collected.add("tech-" + i)); e.collected.add("summit-star"); e.over.objects = e.over.objects.filter((o) => o.kind !== "item"); e.updateStats(); }}>All collectibles</Btn></div><label className="mt-3 flex gap-2"><input type="checkbox" checked={collision} onChange={(event) => { setCollision(event.target.checked); if (E()) E().collision = event.target.checked; }} /> Collision enabled</label></Shell>;
 }

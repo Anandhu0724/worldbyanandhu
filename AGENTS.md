@@ -38,3 +38,8 @@ use the editor.
 - The engine and React UI talk only through `src/game/store.ts` (external store) and `engineRef`.
 - The in-game "Ask the Guide" chat calls `askGuide` in `src/lib/guide.functions.ts` (AI Gateway, facts from `portfolio.ts` only); questions it can't answer are saved to the `guide_questions` table, written only by the server.
 - Repo Row reads public repos from the GitHub REST API in the browser (no token needed); `githubHighlights` in the data file is the offline fallback.
+- World lighting uses a pure UTC-offset clock helper, updated once per second through the game store, so browser timezone cannot alter the sky.
+- Exploration goals derive from existing saved stats, not a second progress store, to keep the journal and achievements consistent.
+- Photo resources are demand-loaded in UI and released at modal/interior boundaries; consent and media URLs live in portfolio data to prevent unsafe or broken image rendering.
+- Keep sprite discovery restricted to PNG pointers; fonts and non-sprite media must not enter eager Image loading.
+- Offline caching is production-only and restricted to same-origin public game assets; never cache auth, server functions or API requests.

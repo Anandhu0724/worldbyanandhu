@@ -83,6 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Anandhu's World" },
       { name: "description", content: "A playable 2D open-world RPG portfolio of Anandhu Krishnan — explore his projects, clubs, memories and friends." },
+      { name: "theme-color", content: "#3f9b4a" },
       { name: "author", content: "Anandhu Krishnan" },
       { property: "og:title", content: "Anandhu's World" },
       { property: "og:description", content: "A playable 2D open-world RPG portfolio of Anandhu Krishnan." },
@@ -96,9 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
   shellComponent: RootShell,
@@ -115,6 +114,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        <noscript>This adventure needs JavaScript. <a href="https://anandhu0724.vercel.app" rel="noopener noreferrer">Visit Anandhu’s Classic Portfolio</a>.</noscript>
         <Scripts />
       </body>
     </html>

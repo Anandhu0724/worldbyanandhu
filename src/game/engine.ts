@@ -5,6 +5,9 @@ import { sprites, tinted } from "./sprites";
 import { audio } from "./audio";
 import { input, pollGamepad } from "./input";
 import { store, toast, fill } from "./store";
+import { worldTime } from "./worldTime";
+import { slowFrameDuration, shouldOfferLowGraphics } from "./performance";
+import { releasePhotos } from "./photos";
 import * as P from "./data/portfolio";
 import { buildOverworld, buildInterior, buildUnderwater, tileAt, zoneAt, ZONES, WALK, WATERS, surfaceOf } from "./world";
 
@@ -20,6 +23,7 @@ export class Engine {
   returnTo: any = null; cam = { x: 0, y: 0 }; zoom = 2; time = 0; clock = 0.35; fade = 0; fadeDir = 0; fadeCb = null;
   particles = []; chunks = new Map(); raf = 0; last = 0; acc = 0; shake = 0; zone: any = null; oxygen = 1; currentT = 0;
   konami = []; birds = []; fireflies = []; clouds = []; fish = []; minimapBase = null; footprints = [];
+  metricsFrames = 0; metricsSeconds = 0; slowSeconds = 0; promptedGraphics = false; lastClockSecond = -1; collision = true;
 
   constructor(canvas) {
     this.canvas = canvas; this.ctx = canvas.getContext("2d");
@@ -65,9 +69,9 @@ export class Engine {
     this.raf = requestAnimationFrame(loop);
     this.saveTimer = setInterval(() => this.save(), 10000);
     this.enterZoneCheck(true);
-    if (!fromSave) setTimeout(() => this.say({ speaker: "Guide", portrait: P.profile.portrait, pages: [P.npcLines.welcome, "Your journey starts at Anandhu's House, right behind you. Step inside to meet me!", "Tip: the DevNav bar at the top-right jumps anywhere. Press E or A to talk, Esc for the menu."] }), 600);
+    if (!fromSave) { let skip = false; try { skip = localStorage.getItem("aw-skip-help") === "true"; } catch {} if (!skip) store.set({ modal: { type: "onboarding" } }); }
   }
-  destroy() { cancelAnimationFrame(this.raf); clearInterval(this.saveTimer); this.save(); }
+  destroy() { cancelAnimationFrame(this.raf); clearInterval(this.saveTimer); clearTimeout(this.bannerT); releasePhotos(); this.save(); }
   applySettings() { const st = store.get().settings; audio.setVolumes(st); }
   placePlayer(scene, x, y) { this.scene = scene; const p = this.player; p.x = x; p.y = y; p.px = x * TS; p.py = y * TS; p.moving = false; this.snapCam(); audio.playMusic(scene.outdoor ? zoneAt(x, y).music : scene.music); audio.setAmbience(scene.indoor ? "indoor" : scene.underwater ? "underwater" : zoneAt(x, y).amb, this.isNight()); audio.setUnderwater(!!scene.underwater); store.set((s) => ({ hud: { ...s.hud, underwater: !!scene.underwater } })); }
 
@@ -79,10 +83,20 @@ export class Engine {
     this.ctx.imageSmoothingEnabled = false;
   }
 
-  paused() { const s = store.get(); return s.screen !== "game" || !!s.dialogue || !!s.modal || this.fadeDir !== 0; }
+  paused() { const s = store.get(); return s.screen !== "game" || !!s.dialogue || !!s.modal || s.lowGraphicsPrompt || this.fadeDir !== 0; }
 
   frame(now) {
     pollGamepad();
+    const elapsed = (now - this.last) / 1000;
+    if (elapsed > 0 && elapsed < 0.5 && !document.hidden) { this.metricsFrames++; this.metricsSeconds += elapsed; }
+    if (this.metricsSeconds >= 1) {
+      const fps = Math.round(this.metricsFrames / this.metricsSeconds);
+      const memory = performance.memory ? `${Math.round(performance.memory.usedJSHeapSize / 1048576)} MB heap` : `${Math.round(this.chunks.size * 512 * 512 * 4 / 1048576)} MB tile cache`;
+      store.set((s) => ({ debug: { ...s.debug, fps, memory } }));
+      this.slowSeconds = slowFrameDuration(this.slowSeconds, fps, this.metricsSeconds, !this.paused());
+      if (shouldOfferLowGraphics(this.slowSeconds, this.promptedGraphics, store.get().settings.lowGraphics)) { this.promptedGraphics = true; store.set({ lowGraphicsPrompt: true }); }
+      this.metricsFrames = 0; this.metricsSeconds = 0;
+    }
     let dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
     this.acc += dt; const step = 1 / 60;
     while (this.acc >= step) { this.update(step); this.acc -= step; }
@@ -91,7 +105,13 @@ export class Engine {
 
   // ---------------- update ----------------
   update(dt) {
-    this.time += dt; this.clock = (this.clock + dt / 600) % 1; // full day = 10 minutes
+    this.time += dt;
+    const now = Date.now();
+    if (Math.floor(now / 1000) !== this.lastClockSecond) {
+      this.lastClockSecond = Math.floor(now / 1000); const current = worldTime(now); const wasNight = this.isNight(); this.clock = current.clock;
+      store.set({ worldTime: { label: current.label, phase: current.phase } });
+      if (wasNight !== this.isNight()) audio.setAmbience(this.scene.indoor ? "indoor" : this.scene.underwater ? "underwater" : zoneAt(this.player.x, this.player.y).amb, this.isNight());
+    }
     if (this.fadeDir) { this.fade += this.fadeDir * dt * 3.5; if (this.fade >= 1 && this.fadeDir > 0) { this.fade = 1; const cb = this.fadeCb; this.fadeCb = null; this.fadeDir = -1; cb?.(); } else if (this.fade <= 0 && this.fadeDir < 0) { this.fade = 0; this.fadeDir = 0; } }
     this.updateParticles(dt); this.updateNpcs(dt); this.updateLife(dt);
     if (this.shake > 0) this.shake -= dt;
@@ -138,6 +158,7 @@ export class Engine {
     if (bo && bo.kind === "building" && bo.door[0] === nx && bo.door[1] === ny && d === 3) return this.enterBuilding(bo);
     if (s.exit && nx === s.exit[0] && ny === s.exit[1] + 1) return this.leaveInterior();
     if (s.exit && p.x === s.exit[0] && p.y === s.exit[1] && d === 0) return this.leaveInterior();
+    if (!this.collision && t !== T.VOID) { p.dir = d; p.fromX = p.x; p.fromY = p.y; p.x = nx; p.y = ny; p.t = 0; p.moving = true; return; }
     if (this.blocked(nx, ny)) return this.bump(current);
     let mode = p.mode;
     if (s.underwater) { if (t !== T.UWSAND) return this.bump(current); mode = "scuba"; }
@@ -202,6 +223,7 @@ export class Engine {
   transition(cb) { this.fadeDir = 1; this.fade = 0; this.fadeCb = cb; }
   enterBuilding(b) { audio.play("door"); if (b.track) { this.seen.add(b.track[0] + ":" + b.track[1]); this.updateStats(); } b.enter?.(); }
   enterInterior(kind, data) {
+    releasePhotos();
     const key = "in-" + kind + (data?.id || "");
     this.transition(() => {
       if (kind === "repo" || !this.scenes[key]) this.scenes[key] = buildInterior(this, kind, data);
@@ -213,12 +235,13 @@ export class Engine {
     });
   }
   leaveInterior() {
+    releasePhotos();
     audio.play("door");
     this.transition(() => { const r = this.returnTo || { x: this.over.spawn[0], y: this.over.spawn[1] }; this.placePlayer(this.over, r.x, r.y); this.player.dir = 0; this.zone = null; this.enterZoneCheck(true); });
   }
-  teleport(x, y) { this.transition(() => { const p = this.player; if (p.mode !== "bike") p.mode = "walk"; this.placePlayer(this.over, x, y); this.zone = null; this.enterZoneCheck(true); store.set((s) => ({ hud: { ...s.hud, mode: p.mode } })); }); }
+  teleport(x, y) { releasePhotos(); this.transition(() => { const p = this.player; p.mode = "walk"; const valid = (a, b) => WALK.has(tileAt(this.over, a, b)) && !this.over.solid.has(a + "," + b); if (!valid(x, y)) { const queue = [[x, y]], seen = new Set(); while (queue.length) { const [a, b] = queue.shift(); if (seen.has(a + "," + b) || a < 0 || b < 0 || a >= this.over.w || b >= this.over.h) continue; seen.add(a + "," + b); if (valid(a, b)) { x = a; y = b; break; } for (const [dx, dy] of DIRS) queue.push([a + dx, b + dy]); } } this.placePlayer(this.over, x, y); this.zone = null; this.enterZoneCheck(true); store.set((s) => ({ hud: { ...s.hud, mode: "walk", underwater: false, bike: false } })); }); }
   travelTo(zoneId) { const z = ZONES.find((z) => z.id === zoneId); if (z) this.teleport(z.entry[0], z.entry[1]); }
-  travelToBuilding(name) { const b = this.over.objects.find((o) => o.kind === "building" && o.name === name); if (b) this.teleport(b.door[0], b.door[1] + 1); }
+  travelToBuilding(name) { const b = this.over.objects.find((o) => o.kind === "building" && o.name === name); if (b) this.teleport(b.door[0], b.door[1] + 1); else { const person = this.over.objects.find((o) => o.kind === "npc" && name === o.name + "'s House"); if (person) this.teleport(person.x, person.y + 1); } }
 
   collect(o) {
     this.scene.objects = this.scene.objects.filter((x) => x !== o); this.collected.add(o.id); audio.play("collect");
@@ -239,7 +262,7 @@ export class Engine {
       { label: "Show me your projects", action: () => this.modal("projects") },
       { label: "Show me your clubs", action: () => this.modal("clubs") },
       { label: "Show me your memories", action: () => this.modal("memories") },
-      { label: "Where are your friends?", action: () => this.say({ speaker: "Guide", portrait: P.profile.portrait, pages: ["They live in Friends' Village, to the south-west.", "Go say thanks — or use the Friends tab in DevNav."], onEnd: menu }) },
+      { label: "Where are your friends?", action: () => this.say({ speaker: "Guide", portrait: P.profile.portrait, pages: ["They live in Friends' Village, to the south-west.", "Go say thanks — or open More, then Friends."], onEnd: menu }) },
       { label: "Bye", action: () => {} },
     ] });
     if (!this.flags.shoes) { this.flags.shoes = true; this.say({ speaker: "Guide", portrait: P.profile.portrait, pages: [...P.guideIntro, "Here, take these Running Shoes! Hold Shift or B to run.", "The wardrobe on the left lets you change your look. The desk has Anandhu's Trainer Card."], onEnd: () => { audio.play("jingle"); toast("Got Running Shoes! Hold Shift / B to run."); this.save(); setTimeout(menu, 50); } }); return; }
@@ -275,9 +298,9 @@ export class Engine {
   summit() { this.achieve("summit", "Summit reached! 🏔️"); this.say({ speaker: "Summit Flag", pages: ["You reached the summit of Anandhu's World!", "From up here you can see every place he's been part of."] }); }
   friendTalk(f) { this.seen.add("friend:" + f.id); this.updateStats(); this.achieve("friend", "Met your first friend! 🤝"); this.npcSay(f.name, f.portrait, [...f.dialogue, `How I helped: ${f.howTheyHelped}`]); }
   repoModal(i) { const r = store.get().repos[i]; if (!r) return this.say({ speaker: "Cottage", pages: ["This cottage is empty for now."] }); this.seen.add("repo:" + r.name); this.modal("repo", r); }
-  timeText() { const h = Math.floor(this.clock * 24); return this.isNight() ? `It's night outside (${h}:00). The stars are out.` : `It's ${h < 12 ? "morning" : h < 17 ? "afternoon" : "evening"} outside (${h}:00).`; }
+  timeText() { const current = worldTime(Date.now()); return `${current.label} · ${current.phase}. ${current.phase === "Night" ? "The stars are out." : "The sky follows real Indian Standard Time."}`; }
   isNight() { return this.nightAmount() > 0.4; }
-  nightAmount() { const c = this.clock; const day = Math.cos((c - 0.5) * Math.PI * 2); return Math.max(0, Math.min(1, (0.2 - day) / 0.7)); }
+  nightAmount() { const hour = this.clock * 24; return hour < 6 || hour >= 19 ? 1 : hour < 7 ? 7 - hour : hour >= 17 ? (hour - 17) / 2 : 0; }
 
   async loadRepos() {
     const curated = new Set(["automata", "spotsafe", "lokantar", "snehakoodu", "elam-sahayi", "elamsahayi", "rudhirasena", "treetag"]);
@@ -355,8 +378,8 @@ export class Engine {
     const x0 = Math.floor(cx / TS) - 1, y0 = Math.floor(cy / TS) - 1, x1 = Math.ceil((cx + v.w) / TS) + 1, y1 = Math.ceil((cy + v.h) / TS) + 1;
     for (let ky = Math.max(0, Math.floor(y0 / 16)); ky <= Math.floor(y1 / 16); ky++) for (let kx = Math.max(0, Math.floor(x0 / 16)); kx <= Math.floor(x1 / 16); kx++) { if (kx * 16 >= s.w || ky * 16 >= s.h) continue; g.drawImage(this.chunk(s, kx, ky), kx * 16 * TS, ky * 16 * TS); }
     // animated water
-    const t = this.time;
-    for (let y = Math.max(0, y0); y < Math.min(s.h, y1); y++) for (let x = Math.max(0, x0); x < Math.min(s.w, x1); x++) {
+    const low = store.get().settings.lowGraphics; const t = low || rm ? 0 : this.time;
+    if (!low) for (let y = Math.max(0, y0); y < Math.min(s.h, y1); y++) for (let x = Math.max(0, x0); x < Math.min(s.w, x1); x++) {
       const tt = tileAt(s, x, y); if (!WATERS.has(tt)) continue;
       const ph = t * (tt === T.RIVER ? 3 : 1.2) + hash(x, y) * 6;
       g.fillStyle = "rgba(255,255,255,0.18)";
@@ -372,7 +395,7 @@ export class Engine {
     vis.push({ kind: "player" });
     const ry = (o) => { if (o.kind === "player") return p.py + 31; if (o.floor || o.kind === "door-mat" || o.kind === "marker") return -1e9; if (o.kind === "npc" || o.kind === "animal") return (o.fy + ((o.y - o.fy) * (o.t || 0))) * TS + 31; if (o.kind === "building") return (o.y + o.h) * TS - 2; return o.y * TS + 30; };
     vis.sort((a, b) => ry(a) - ry(b));
-    const night = s.indoor || s.underwater ? 0 : Math.max(this.nightAmount(), s.outdoor && zoneAt(p.x, p.y).night ? 0.75 : 0);
+    const night = s.indoor || s.underwater ? 0 : this.nightAmount();
     const sun = (this.clock - 0.5) * 2; // -1..1
     const near = this.nearInteract();
     for (const o of vis) this.drawObj(g, o, t, night, sun, near);
@@ -391,16 +414,16 @@ export class Engine {
       // butterflies by day
       if (night < 0.3) for (let i = 0; i < 6; i++) { const bx = (54 + i * 2.3) * TS + Math.sin(t * 0.7 + i) * 40, by = (50 + (i % 3)) * TS + Math.cos(t * 0.9 + i * 2) * 30; g.fillStyle = ["#f5e663", "#f28bb0", "#ffffff"][i % 3]; const fl = Math.abs(Math.sin(t * 12 + i)) * 3 + 1; g.fillRect(bx - fl, by, fl, 3); g.fillRect(bx + 1, by, fl, 3); }
       // cloud shadows
-      if (night < 0.5) { g.fillStyle = "rgba(20,30,50,0.10)"; for (const c of this.clouds) { g.beginPath(); g.ellipse(c.x, c.y, c.r, c.r * 0.5, 0, 0, 7); g.fill(); } }
+      if (!low && !rm && night < 0.5) { g.fillStyle = "rgba(20,30,50,0.10)"; for (const c of this.clouds) { g.beginPath(); g.ellipse(c.x, c.y, c.r, c.r * 0.5, 0, 0, 7); g.fill(); } }
       // mountain mist
-      const zid = zoneAt(p.x, p.y).id; if (zid === "mountain") { for (let i = 0; i < 5; i++) { g.fillStyle = "rgba(255,255,255,0.12)"; g.beginPath(); g.ellipse(cx + ((t * 20 + i * 300) % (v.w + 400)) - 200, cy + v.h * (0.2 + i * 0.15), 260, 40, 0, 0, 7); g.fill(); } const cloud = sprites.pixel_clouds; if (cloud?.width) { g.save(); g.globalAlpha = 0.42; for (let i = 0; i < 3; i++) g.drawImage(cloud, 88 * TS + ((t * 10 + i * 300) % (28 * TS)), (3 + i * 5) * TS, 180, 100); g.restore(); } }
+      const zid = zoneAt(p.x, p.y).id; if (!low && zid === "mountain") { for (let i = 0; i < 5; i++) { g.fillStyle = "rgba(255,255,255,0.12)"; g.beginPath(); g.ellipse(cx + ((t * 20 + i * 300) % (v.w + 400)) - 200, cy + v.h * (0.2 + i * 0.15), 260, 40, 0, 0, 7); g.fill(); } const cloud = sprites.pixel_clouds; if (cloud?.width) { g.save(); g.globalAlpha = 0.42; for (let i = 0; i < 3; i++) g.drawImage(cloud, 88 * TS + ((t * 10 + i * 300) % (28 * TS)), (3 + i * 5) * TS, 180, 100); g.restore(); } }
     }
     // lighting
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (night > 0.02) this.drawDarkness(g, night, cx, cy, vis, t);
-    if (night > 0.3 && s.outdoor) { g.setTransform(z, 0, 0, z, Math.round(-cx * z), Math.round(-cy * z)); for (const f of this.fireflies) { const fx = f.x + Math.sin(t * 0.5 + f.p) * 30, fy = f.y + Math.cos(t * 0.4 + f.p) * 20; if (fx < cx || fx > cx + v.w || fy < cy || fy > cy + v.h) continue; g.fillStyle = `rgba(230,255,120,${0.5 + 0.5 * Math.sin(t * 3 + f.p)})`; g.fillRect(fx, fy, 2, 2); } g.setTransform(1, 0, 0, 1, 0, 0); }
+    if (!low && !rm && night > 0.3 && s.outdoor) { g.setTransform(z, 0, 0, z, Math.round(-cx * z), Math.round(-cy * z)); for (const f of this.fireflies) { const fx = f.x + Math.sin(t * 0.5 + f.p) * 30, fy = f.y + Math.cos(t * 0.4 + f.p) * 20; if (fx < cx || fx > cx + v.w || fy < cy || fy > cy + v.h) continue; g.fillStyle = `rgba(230,255,120,${0.5 + 0.5 * Math.sin(t * 3 + f.p)})`; g.fillRect(fx, fy, 2, 2); } g.setTransform(1, 0, 0, 1, 0, 0); }
     if (s.underwater) { g.fillStyle = "rgba(20,90,160,0.28)"; g.fillRect(0, 0, this.canvas.width, this.canvas.height); g.fillStyle = "rgba(200,240,255,0.06)"; for (let i = 0; i < 5; i++) { const x = ((i * 280 + t * 15) % (this.canvas.width + 200)) - 100; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 60, 0); g.lineTo(x + 200, this.canvas.height); g.lineTo(x + 100, this.canvas.height); g.fill(); } }
-    if (store.get().settings.rain && s.outdoor) { g.strokeStyle = "rgba(180,200,255,0.35)"; g.lineWidth = 1; for (let i = 0; i < 90; i++) { const x = (hash(i, 1) * this.canvas.width + t * 90) % this.canvas.width, y = (hash(1, i) * this.canvas.height + t * 600) % this.canvas.height; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 3, y + 12); g.stroke(); } g.fillStyle = "rgba(30,40,70,0.15)"; g.fillRect(0, 0, this.canvas.width, this.canvas.height); }
+    if (!low && !rm && store.get().settings.rain && s.outdoor) { g.strokeStyle = "rgba(180,200,255,0.35)"; g.lineWidth = 1; for (let i = 0; i < 90; i++) { const x = (hash(i, 1) * this.canvas.width + t * 90) % this.canvas.width, y = (hash(1, i) * this.canvas.height + t * 600) % this.canvas.height; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 3, y + 12); g.stroke(); } g.fillStyle = "rgba(30,40,70,0.15)"; g.fillRect(0, 0, this.canvas.width, this.canvas.height); }
     if (this.fade > 0) { g.fillStyle = `rgba(0,0,0,${this.fade})`; g.fillRect(0, 0, this.canvas.width, this.canvas.height); }
   }
   nearInteract() { const p = this.player; const [dx, dy] = DIRS[p.dir]; const fx = p.x + dx, fy = p.y + dy; for (const o of this.scene.objects) if (o.kind === "npc" && o.x === fx && o.y === fy) return o; return this.scene.inter.get(fx + "," + fy) || null; }

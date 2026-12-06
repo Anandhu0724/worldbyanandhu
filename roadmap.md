@@ -1,7 +1,12 @@
 # Current tasks
+- [x] Fix hidden collisions and verify entrances, routes and equipment.
+- [x] Enrich forest scenery while keeping trails clear.
+- [x] Synchronize sky, lighting and visible clock with Indian Standard Time.
+- [x] Add exploration objectives, onboarding and performance/debug controls.
+- [x] Add safe photo loading, consent defaults and local fonts.
+- [x] Add owner content checklist, hosting/offline support and QA documentation.
+- [x] Verify desktop/mobile flows and report remaining owner content.
 
-- [x] Turn Repo Row cottages into enterable repository interiors.
-- [x] Add solid, readable boundaries between regions with gates, bridges and marked routes.
-- [x] Reshape mountains, forest, lake and hidden areas into a more natural connected world.
-- [x] Use the uploaded landscape packs and character reference images in the game.
-- [x] Verify walking, doors, region routes, Repo Row interiors and visuals in the browser.
+- [x] Replace the official profile image with the newly supplied artwork.
+
+- [x] Simplify the top navigation to Map, More, Audio, Classic View and About only.

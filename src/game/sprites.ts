@@ -1,16 +1,16 @@
 // @ts-nocheck
 // Sprite registry. Every image is addressed by a short key; swap art by replacing the pointer files.
-const pointers = import.meta.glob("./assets/*.asset.json", { eager: true, import: "default" }) as Record<string, { url: string }>;
+const pointers = import.meta.glob("./assets/*.png.asset.json", { eager: true, import: "default" }) as Record<string, { url: string }>;
 export const spriteUrls: Record<string, string> = {};
 for (const [path, p] of Object.entries(pointers)) {
   const key = path.replace("./assets/", "").replace(".png.asset.json", "");
   spriteUrls[key] = p.url;
 }
 export const sprites: Record<string, HTMLImageElement> = {};
-export function portraitUrl(key?: string) { return key ? spriteUrls[key] ?? "" : ""; }
+export function portraitUrl(key?: string) { return key ? key.startsWith("/") || key.startsWith("https://") ? key : spriteUrls[key] ?? "" : ""; }
 
 export function loadSprites(onProgress: (p: number) => void): Promise<void> {
-  const keys = Object.keys(spriteUrls).filter((k) => !k.startsWith("av_"));
+  const keys = Object.keys(spriteUrls).filter((k) => !k.startsWith("av_") && k !== "social-preview");
   let done = 0;
   return Promise.all(keys.map((k) => new Promise<void>((res) => {
     const img = new Image();

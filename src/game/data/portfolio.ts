@@ -1,3 +1,5 @@
+import officialProfile from "../assets/anandhu-official-profile.jpeg.asset.json";
+// TODO: all [placeholder] fields require owner input. Never invent missing facts.
 // All portfolio content lives here. Edit freely. Anything marked [placeholder] still needs real info.
 export const profile = {
   name: "Anandhu Krishnan",
@@ -8,7 +10,7 @@ export const profile = {
     "He builds full-stack web apps, leads open-source and student communities, and loves turning ideas into things people can use.",
   ],
   funFact: "[placeholder] Add a fun fact about Anandhu here.",
-  portrait: "av_2",
+  portrait: officialProfile.url,
 };
 
 export const techStack = [
@@ -74,7 +76,7 @@ export const clubs: Club[] = [
   { id: "pastroles", name: "Rudhirasena, BridgeGap & Magazine", role: "Past coordinator (Rudhirasena), past representative (BridgeGap), past editor (college magazine)", period: "[placeholder] period", description: "Blood donor unit, BridgeGap and the college magazine.", events: ["[placeholder] events"], photos: [], npc: { name: "Editor Meera", portrait: "av_39" }, color: "#8c2f39" },
 ];
 
-export type Memory = { id: string; title: string; year: string; caption: string; image: string };
+export type Memory = { id: string; title: string; year: string; caption: string; image: string; consent: boolean; photoCredit: string };
 export const memories: Memory[] = [
   { id: "m1", title: "Saptadina Sahvasa Camp", year: "[placeholder] year", caption: "NSS seven-day camp. [placeholder] story", image: "assets/memories/nss-camp.jpg" },
   { id: "m2", title: "Raksha Blood Donation Camp", year: "[placeholder] year", caption: "[placeholder] story", image: "assets/memories/raksha.jpg" },
@@ -82,10 +84,10 @@ export const memories: Memory[] = [
   { id: "m4", title: "NASA Space Apps Challenge 2026", year: "2026", caption: "Participant. [placeholder] story", image: "assets/memories/spaceapps.jpg" },
   { id: "m5", title: "Hack Till Dawn", year: "[placeholder] year", caption: "Co-organizer. [placeholder] story", image: "assets/memories/htd.jpg" },
   { id: "m6", title: "µQuest Entrepreneurship Sprint", year: "[placeholder] year", caption: "Top winner. [placeholder] story", image: "assets/memories/muquest.jpg" },
-];
+].map((m) => ({ ...m, consent: false, photoCredit: "[placeholder] Photo credits and permissions" }));
 export const hiddenMemories: Memory[] = [
   { id: "h1", title: "Time Capsule memory", year: "[placeholder]", caption: "[placeholder] A hidden memory goes here.", image: "assets/memories/capsule.jpg" },
-];
+].map((m) => ({ ...m, consent: false, photoCredit: "[placeholder] Photo credits and permissions" }));
 
 export type Badge = { id: string; name: string; color: string; items: string[]; photos: string[] };
 export const badges: Badge[] = [
@@ -103,7 +105,7 @@ export const hackathons = [
   { name: "KSUM INNOVISA", role: "Selectee" },
 ];
 
-export type Friend = { id: string; name: string; role: string; howTheyHelped: string; dialogue: string[]; portrait: string };
+export type Friend = { id: string; name: string; role: string; howTheyHelped: string; dialogue: string[]; portrait: string; image: string; consent: boolean; photoCredit: string };
 export const friends: Friend[] = [
   { id: "f1", name: "Alen Shince", role: "Designing friend", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Alen Shince \u2014 designing friend of Anandhu."], portrait: "av_1" },
   { id: "f2", name: "Ashvel Ipe", role: "OS friend \u00b7 teammate in Team Kalamadamzz (Useless Project 3.0)", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Ashvel Ipe \u2014 os friend of Anandhu."], portrait: "av_15" },
@@ -121,7 +123,7 @@ export const friends: Friend[] = [
   { id: "f14", name: "Goury Prakash", role: "Friend \u00b7 partner of Alan Jose", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Goury Prakash \u2014 friend of Anandhu."], portrait: "av_19" },
   { id: "f15", name: "Christy Rony", role: "Friend", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Christy Rony \u2014 friend of Anandhu."], portrait: "av_24" },
   { id: "f16", name: "Abhirami Achary", role: "Friend", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Abhirami Achary \u2014 friend of Anandhu."], portrait: "av_25" },
-];
+].map((f) => ({ ...f, image: "", consent: false, photoCredit: "[placeholder] Photo credits and permissions" }));
 
 export const contact = {
   email: "ananthuk012@gmail.com",
@@ -171,3 +173,6 @@ export const fallbackRepos = [
 // Photos you have actually added under public/ (e.g. "assets/projects/automata-1.jpg").
 // Paths not listed here show a "Screenshot coming soon" placeholder instead of a broken image.
 export const availableImages = new Set<string>([]);
+
+// Map logical content paths to imported Lovable asset pointer URLs.
+export const imageSources: Record<string, string> = {};
