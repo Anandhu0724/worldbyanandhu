@@ -53,3 +53,4 @@ use the editor.
 - Scene-qualified interior returns and a separate surface return preserve dive-only interiors; companion terrain checks and access rules stay in browser-safe helpers with regression tests.
 - Uploaded UI frames use shared CSS asset variables, and single-row street animal animations use a shared renderer for wildlife and pets.
 - Main-road traffic uses a pure timed route without collision tiles; village residents use explicit roaming bounds so scenery cannot block players or leak NPCs into adjacent districts.
+- Mansion stays use cancellable elapsed-time activities and the existing save flags; guest routines pathfind through the same interior, while naps never change the real-world clock.

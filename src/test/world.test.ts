@@ -9,6 +9,25 @@ const engine = () => ({
 });
 
 describe("connected world", () => {
+  it('replaces Rebeen’s private house with the shared Resting Mansion', () => {
+    const e=engine(), s=buildOverworld(e);
+    expect(s.objects.some(o=>o.name === "Rebeen Thomas's House")).toBe(false);
+    const mansion=s.objects.find(o=>o.name==='Resting Mansion');
+    expect(mansion).toBeDefined(); mansion.enter();
+    expect(e.enterInterior).toHaveBeenCalledWith('mansion');
+    expect(reachable(s).has(`${mansion.door[0]},${mansion.door[1]+1}`)).toBe(true);
+  });
+  it('provides accessible rest, sleep, meals, toilet and shower facilities for everyone', () => {
+    const e=engine(),s=buildInterior(e,'mansion'),seen=reachable(s);
+    for(const action of ['rest','sleep','eat','toilet','shower']) {
+      const fixture=s.objects.find(o=>o.mansionAction===action||o.action===action);
+      expect(fixture,action).toBeDefined();
+      expect([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>seen.has(`${fixture.x+dx},${fixture.y+dy}`)),action).toBe(true);
+      fixture.interact();expect(e.modal).toHaveBeenCalledWith('mansion',{action});
+    }
+    expect(s.objects.filter(o=>o.mansionGuest!==undefined)).toHaveLength(4);
+    expect(seen.has(s.exit.join(','))).toBe(true);
+  });
   it('keeps Alen, Ashvel, Muthappa and Mohil roaming in Friends Village without houses', () => {
     const s = buildOverworld(engine());
     for (const name of ['Alen Shince', 'Ashvel Ipe', 'Muthappa', 'Mohil C']) {

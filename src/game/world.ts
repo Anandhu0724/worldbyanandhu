@@ -207,8 +207,7 @@ export function buildOverworld(E) {
   rect(s, 20, 63, 2, 20, T.PATH); rect(s, 34, 63, 2, 20, T.PATH);
   rect(s, 20, 63, 16, 2, T.PATH); rect(s, 20, 81, 16, 2, T.PATH);
   rect(s, 23, 71, 9, 7, T.PATH);
-  const resident = P.friends.find(f => f.id === 'f5');
-  if (resident) building(s, 12, 62, 1, { img: 'summer_house', doorFraction: .5, name: resident.name + "'s House", enter: () => E.enterInterior('friend', resident) });
+  building(s, 12, 62, 1.25, { name: P.restingMansion.name, tint: '#3f9b4a', enter: () => E.enterInterior('mansion') });
   const summer = (x, y, img, width, solid = true) => sprite(s, x, y, img, width / 180, solid);
   summer(39, 64, 'summer_windmill', 100); summer(27, 74, 'summer_well', 48);
   summer(13, 78, 'summer_tent', 70); summer(16, 83, 'summer_tent', 60);
@@ -305,7 +304,7 @@ function findFree(s, x, y) { for (let r = 0; r < 8; r++) for (let j = -r; j <= r
 
 // -------------------------------------------------------------------------
 export function buildInterior(E, kind, data) {
-  const w = kind === "museum" || kind === "hall" ? 19 : 15, h = 11;
+  const w = kind === 'mansion' ? 21 : kind === "museum" || kind === "hall" ? 19 : 15, h = kind === 'mansion' ? 15 : 11;
   const s = makeScene("in-" + kind + (data?.id || ""), w, h, T.FLOOR);
   s.indoor = true; s.music = "house";
   rect(s, 0, 0, w, 2, T.WALL);
@@ -315,7 +314,23 @@ export function buildInterior(E, kind, data) {
   rect(s, cx, 4, 1, 6, T.CARPET);
   const say = (sp, pt, pages, extra = {}) => E.say({ speaker: sp, portrait: pt, pages, ...extra });
   const look = (i) => lookFor(i);
-  if (kind === "chapel") {
+  if (kind === 'mansion') {
+    s.name = P.restingMansion.name;
+    // Four rooms around a two-tile open hall, with clear doorways.
+    rect(s, 0, 2, 1, h-2, T.WALL); rect(s, w-1, 2, 1, h-2, T.WALL);
+    rect(s,8,2,1,11,T.WALL); rect(s,12,2,1,11,T.WALL);
+    rect(s, 1, 7, 8, 1, T.WALL); rect(s, 12, 7, 8, 1, T.WALL);
+    for (const y of [4,10]) { rect(s, 8,y,1,1,T.FLOOR); rect(s,12,y,1,1,T.FLOOR); }
+    rect(s,9,2,3,12,T.CARPET);
+    const facility = (x,y,img,action,scale=1) => sprite(s,x,y,img,scale,true,{ mansionAction: action, label: P.restingMansion.activities[action].label, interact:()=>E.modal('mansion',{action}) });
+    for (const x of [2,5]) facility(x,3,'bed','sleep',1.1);
+    facility(4,10,'armchair','rest',1.2); facility(6,10,'armchair','rest',1.2);
+    facility(15,4,'table_oval','eat',.8); facility(18,3,'shelf_food','eat',.7);
+    sprite(s,3,12,'rug_blue',.5,false,{floor:true});
+    for (const [x,action] of [[15,'toilet'],[18,'shower']]) addObj(s,{kind:'mansion-fixture',x,y:10,action,label:P.restingMansion.activities[action].label,solidTiles:[[x,10]],interact:()=>E.modal('mansion',{action})});
+    prop(s,10,2,'board',{solid:false,interTiles:[[10,3]],interact:()=>E.modal('mansion'),label:P.restingMansion.name});
+    P.friends.slice(0,4).forEach((f,i)=>npc(s,3+i*4,6,{name:f.name,portrait:f.portrait,mansionGuest:i,roam:0,lookIdx:i+2,talk:()=>E.say({speaker:f.name,portrait:f.portrait,pages:P.restingMansion.welcome,choices:[{label:'Take a break',action:()=>E.modal('mansion')},{label:'About you',action:()=>E.friendTalk(f)}]})}));
+  } else if (kind === "chapel") {
     s.name = 'Sunken Chapel'; s.music = 'underwater';
     rect(s,cx,4,1,6,T.FLOOR);
     for(const y of [2,6])sprite(s, cx, y, 'chapel_carpet', 1, false, { floor: true });

@@ -10,6 +10,7 @@ import { regulars } from '@/game/banter';
 import { headlines, thoughts, topics } from '@/data/banter.js';
 import * as P from '@/game/data/portfolio';
 import { Camera, X, Download, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, LocateFixed } from 'lucide-react';
+import { MansionStay } from './MansionStay';
 const E=()=>engineRef.current;
 const open=(type,data)=>{guardInput();store.set({modal:{type,data}});};
 const close=()=>{guardInput();store.set({modal:null});};
@@ -25,6 +26,7 @@ export function LivingSettings({set,s}){
 }
 export function EnhancementModal({type,data,Shell,Btn}){
  const l=useStore(s=>s.living);
+ if(type==='mansion')return <Shell title={P.restingMansion.name}><MansionStay initial={data?.action}/></Shell>;
  if(type==='chaya')return <Shell title="Anandhu's Chaya Kada"><div className="border-b-2 border-border pb-3"><p className="font-pixel text-xs text-primary">CHETTA, ORU CHAYA!</p><p className="mt-2 text-muted-foreground">A warm cup. A shared bench. One more story.</p><p className="text-sm">{l.weather.replaceAll('-',' ')} · Visits {l.teaVisits} · Rumours {l.rumours}/10</p></div><TeaOrder Btn={Btn}/><div className="mt-4 grid grid-cols-2 gap-2"><Btn onClick={()=>{close();E()?.living.sit('chaya');}}>Sit & listen</Btn><Btn onClick={()=>open('newspaper')}>The Daily Chaya</Btn><Btn onClick={()=>open('radio')}>Tune the radio</Btn><Btn onClick={()=>open('tea-note')}>Tip jar & notes</Btn></div><div className="mt-4 border-t-2 border-border pt-3"><h3 className="font-pixel text-[10px]">THE REGULARS</h3><div className="mt-3 grid grid-cols-2 gap-2">{regulars.map(r=><Btn key={r.id} onClick={()=>open('chaya-talk',r)}>{r.name}</Btn>)}</div></div></Shell>;
  if(type==='chaya-talk')return <Shell title={data.name} back={()=>open('chaya')}><p className="text-sm text-muted-foreground">{data.role}</p><TeaTalk regular={data} Btn={Btn}/></Shell>;
  if(type==='newspaper')return <Shell title="The Daily Chaya" back={()=>open('chaya')}><Newspaper Btn={Btn}/></Shell>;

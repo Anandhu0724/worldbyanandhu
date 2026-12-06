@@ -180,3 +180,17 @@ export const imageSources: Record<string, string> = {};
 // Owner updates only; never turn fictional newspaper stories into portfolio facts.
 export const news: { title: string; date: string; body: string }[] = [];
 export const activityWords = techStack.filter(word => !word.includes('/')).concat(['const world = "hello";', 'git commit', 'React.useState']);
+
+// Fictional shared village accommodation, not a claim about any friend's real home.
+export const restingMansion = {
+  name: 'Resting Mansion',
+  welcome: ['Welcome, {name}. There is room for everyone here.', 'The lounge, guest beds, dining room and private bathroom are open to every traveller.'],
+  meals: ['Vegetarian meal', 'Rice & curry', 'Fruit bowl'],
+  activities: {
+    rest: { label: 'Rest in the lounge', active: 'Taking a quiet break…', done: 'Rested and ready to explore.', seconds: 4 },
+    sleep: { label: 'Sleep in a guest bed', active: 'A peaceful nap…', done: 'You wake up refreshed.', seconds: 6 },
+    eat: { label: 'Eat a meal', active: 'Enjoying your meal…', done: 'A warm meal, shared in good company.', seconds: 4 },
+    toilet: { label: 'Use the toilet', active: 'Bathroom occupied · Privacy door closed', done: 'Finished. Hands washed, bathroom ready for the next guest.', seconds: 3 },
+    shower: { label: 'Take a shower', active: 'Freshening up · Privacy door closed', done: 'Freshened up and ready to go.', seconds: 4 },
+  },
+};

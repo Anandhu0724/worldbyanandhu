@@ -13,6 +13,9 @@ import { drawLiving } from "./livingArt";
 import { LIMITS, mergeWorldSettings } from "./enhancementRules";
 import { diveAllowed, objectVisible, roamingAllowed } from './worldRules';
 import { busPosition } from './townTraffic';
+import { mansionGuestActivity, residentBlocksPlayer } from './mansionRules';
+import { routeFor } from './routines';
+import { INK } from './livingArt';
 import { drawStreetAnimal } from './streetAnimals';
 import * as P from "./data/portfolio";
 import { buildOverworld, buildInterior, buildUnderwater, tileAt, zoneAt, ZONES, WALK, WATERS, surfaceOf } from "./world";
@@ -165,7 +168,7 @@ export class Engine {
   speed() { const p = this.player; if (p.mode === "surf") return tileAt(this.scene, p.x, p.y) === T.RIVER || tileAt(this.scene, p.fromX, p.fromY) === T.RIVER ? SPEED.river : SPEED.surf; if (p.mode === "climb") return SPEED.climb; if (p.mode === "scuba") return SPEED.scuba; if (p.mode === "bike") return SPEED.bike; const boost = this.flags.teaBoostUntil > Date.now() ? 1.25 : 1; if (input.held.has("b") && this.flags.shoes) return SPEED.run * boost; return SPEED.walk * boost; }
   running() { return this.player.mode === "walk" && input.held.has("b") && this.flags.shoes; }
 
-  blocked(x, y) { const s = this.scene; if (s.solid.has(x + "," + y)) return true; for (const o of s.objects) if (o.kind === "npc" && !o.hidden && o.x === x && o.y === y) return true; return false; }
+  blocked(x, y) { const s = this.scene; if (s.solid.has(x + "," + y)) return true; for (const o of s.objects) if (residentBlocksPlayer(o) && o.x === x && o.y === y) return true; return false; }
   tryMove(d, current = false) {
     const p = this.player, s = this.scene; const [dx, dy] = DIRS[d]; const nx = p.x + dx, ny = p.y + dy;
     const t = tileAt(s, nx, ny), here = tileAt(s, p.x, p.y);
@@ -341,6 +344,15 @@ export class Engine {
       if (o.hidden || (o.kind === "animal" && store.get().settings.lowGraphics)) continue;
       o.blinkT = (o.blinkT || 0) + dt;
       if (o.moving) { o.t += dt * (o.kind === "animal" ? 1.5 : 2.5); o.frame = Math.floor(o.t * 4) % 4; if (o.t >= 1) { o.moving = false; o.fx = o.x; o.fy = o.y; } continue; }
+      if (o.mansionGuest !== undefined) {
+        const routine = mansionGuestActivity(this.time,o.mansionGuest);
+        o.stayAction = routine.action;
+        if (o.talking || this.paused()) continue;
+        const next = routeFor(this.scene,[o.x,o.y],routine.target)[0];
+        if (!next || this.player.x===next[0]&&this.player.y===next[1] || this.scene.objects.some(q=>q!==o&&q.kind==='npc'&&q.x===next[0]&&q.y===next[1])) continue;
+        o.dir = next[1]>o.y?0:next[0]<o.x?1:next[0]>o.x?2:3;
+        o.fx=o.x;o.fy=o.y;o.x=next[0];o.y=next[1];o.t=0;o.moving=true;continue;
+      }
       if (o.talking || (o.roam ?? (o.kind === "animal" ? 3 : 0)) <= 0) continue;
       const p = this.player; if (Math.abs(p.x - o.x) > 25 || Math.abs(p.y - o.y) > 18) continue;
       o.wait = (o.wait ?? Math.random() * 3) - dt;
@@ -384,9 +396,7 @@ export class Engine {
     const k = s.id + ":" + cx + "," + cy; let c = this.chunks.get(k); if (c) return c;
     c = document.createElement("canvas"); c.width = 16 * TS; c.height = 16 * TS; const g = c.getContext("2d");
     for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const x = cx * 16 + i, y = cy * 16 + j; if (x >= s.w || y >= s.h) continue; const t = tileAt(s, x, y); if (s.underwater && t === T.UWSAND) continue;
-      const summer = s.outdoor && x > 8 && x < 46 && y > 60 && y < 87 && [T.GRASS,T.FLOWER,T.PATH].includes(t) ? sprites[t === T.PATH ? 'summer_path' : 'summer_grass'] : null;
-      if (summer?.width) g.drawImage(summer, i*TS, j*TS, TS, TS);
-      else drawTile(g, t, i * TS, j * TS, x, y, { n: tileAt(s, x, y - 1), s: tileAt(s, x, y + 1), w: tileAt(s, x - 1, y), e: tileAt(s, x + 1, y) }, s.depth[y * s.w + x]); }
+      drawTile(g, t, i * TS, j * TS, x, y, { n: tileAt(s, x, y - 1), s: tileAt(s, x, y + 1), w: tileAt(s, x - 1, y), e: tileAt(s, x + 1, y) }, s.depth[y * s.w + x]); }
     this.chunks.set(k, c); return c;
   }
   render(elapsed = 1 / 60) {
@@ -473,6 +483,12 @@ export class Engine {
       return;
     }
     const X = o.x * TS, Y = o.y * TS;
+    if (o.kind === 'mansion-fixture') {
+      g.fillStyle=INK.dark;g.fillRect(X+3,Y-18,27,48);g.fillStyle=INK.paper;
+      if(o.action==='toilet'){g.fillRect(X+6,Y-15,21,17);g.beginPath();g.ellipse(X+16,Y+14,11,14,0,0,7);g.fill();g.fillStyle=INK.teal;g.beginPath();g.ellipse(X+16,Y+11,7,8,0,0,7);g.fill();}
+      else {g.fillRect(X+5,Y-16,23,44);g.strokeStyle=INK.teal;g.lineWidth=2;g.strokeRect(X+8,Y-12,17,36);g.fillStyle=INK.dark;g.fillRect(X+9,Y-9,12,3);for(let i=0;i<3;i++)g.fillRect(X+11+i*4,Y-3,1,13);}
+      if(near===o)this.bubble(g,X+16,Y-26,t);return;
+    }
     if (o.kind === 'bus') {
       const im = sprites.bus_side; if (!im?.width) return;
       const width = 96, height = width * im.height / im.width;
@@ -505,6 +521,7 @@ export class Engine {
       if (o.kind === "animal") { drawStreetAnimal(g,o.street || 'dog',x,y,t,o.moving,o.dir); return; }
       const mode = o.scuba ? "scuba" : "walk";
       g.drawImage(charSprite(o.look, o.dir, o.moving ? o.frame : 0, mode), x - 4, y - 22 + (o.scuba ? Math.sin(t * 2) * 2 : 0));
+      if (o.mansionGuest !== undefined && !o.moving) {g.fillStyle=INK.paper;g.font='9px monospace';g.fillText(o.stayAction==='sleep'?'Zzz':o.stayAction==='eat'?'Meal':o.stayAction==='shower'?'Freshen up':'Resting',x-4,y-28);}
       if (!o.moving && (o.blinkT % 4) < 0.12 && o.dir === 0) { g.fillStyle = o.look.outfit.skin; g.fillRect(x + 8, y - 10, 12, 4); }
       const dist = Math.abs(p.x - o.x) + Math.abs(p.y - o.y);
       if (dist <= 3) this.bubble(g, x + 16, y - 30, t, near !== o);

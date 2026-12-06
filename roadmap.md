@@ -1,4 +1,7 @@
 # Current tasks
+- [x] Restore Friends Village's standard ground rendering.
+- [x] Replace Rebeen's house with a shared mansion containing lounge, bedrooms, dining and bathroom activities.
+- [x] Verify mansion facilities, guest routines, saved activities and desktop/mobile access.
 - [x] Add the uploaded bus on a clear main-town route and verify it does not block movement.
 - [x] Rebuild Friends' Village with the summer pack; make the four named friends roaming residents without houses.
 - [x] Collapse mobile navigation into a sidebar and verify mobile controls and village access.
