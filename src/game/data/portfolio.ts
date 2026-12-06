@@ -32,7 +32,7 @@ export const projects: Project[] = [
   { id: "spotsafe", name: "SpotSafe (MBCCET PACE)", color: "#e94f37",
     summary: "Crowdsourced Kerala road safety black-spot mapping web app.",
     stack: ["Leaflet", "OpenStreetMap", "Supabase"], features: ["Crowdsourced black-spot reports", "Map of Kerala road danger zones"],
-    role: "[placeholder] Anandhu's role", liveUrl: "", repoUrl: "https://github.com/Anandhu0724",
+    role: "[placeholder] Anandhu's role", liveUrl: "https://v0-mbccetpace.vercel.app", repoUrl: "https://github.com/Anandhu0724/SpotSafe",
     images: ["assets/projects/spotsafe-1.jpg"],
     npc: { name: "Officer Ravi", portrait: "av_20", lines: ["Drive safe, {name}!", "SpotSafe lets people mark dangerous road black-spots across Kerala on a shared map.", "It's built with Leaflet, OpenStreetMap and Supabase."] } },
   { id: "lokantar", name: "Lokantar", color: "#c48b2c",
@@ -43,8 +43,8 @@ export const projects: Project[] = [
     npc: { name: "Guide Lakshmi", portrait: "av_35", lines: ["Namaskaram! Welcome to Lokantar.", "It connects people with cultural heritage and tourism. It was built for YIP 9.0."] } },
   { id: "snehakoodu", name: "Project Snehakoodu", color: "#d36ba6",
     summary: "3D glassmorphic community donation drive portal for clothes, books, and toys.",
-    stack: ["[placeholder] tech stack"], features: ["Donation drives for clothes, books and toys", "3D glassmorphic interface"],
-    role: "[placeholder] Anandhu's role", liveUrl: "", repoUrl: "https://github.com/Anandhu0724",
+    stack: ["TypeScript", "Vercel"], features: ["Donation drives for clothes, books and toys", "3D glassmorphic interface"],
+    role: "[placeholder] Anandhu's role", liveUrl: "https://snehakoodu-3d.vercel.app", repoUrl: "https://github.com/Anandhu0724/snehakoodu",
     images: ["assets/projects/snehakoodu-1.jpg"],
     npc: { name: "Volunteer Anu", portrait: "av_12", lines: ["Snehakoodu means 'nest of love'.", "This portal runs community donation drives for clothes, books and toys."] } },
   { id: "elamsahayi", name: "Elam Sahayi", color: "#3f9b4a",
@@ -78,7 +78,7 @@ export type Memory = { id: string; title: string; year: string; caption: string;
 export const memories: Memory[] = [
   { id: "m1", title: "Saptadina Sahvasa Camp", year: "[placeholder] year", caption: "NSS seven-day camp. [placeholder] story", image: "assets/memories/nss-camp.jpg" },
   { id: "m2", title: "Raksha Blood Donation Camp", year: "[placeholder] year", caption: "[placeholder] story", image: "assets/memories/raksha.jpg" },
-  { id: "m3", title: "RUN FREE Campaign", year: "[placeholder] year", caption: "Anti-substance-abuse run. [placeholder] story", image: "assets/memories/runfree.jpg" },
+  { id: "m3", title: "RUN FREE Campaign", year: "[placeholder] year", caption: "Anti-substance-abuse run. Anandhu also built the RUN FREE Marathon website (runfree2027.vercel.app). [placeholder] story", image: "assets/memories/runfree.jpg" },
   { id: "m4", title: "NASA Space Apps Challenge 2026", year: "2026", caption: "Participant. [placeholder] story", image: "assets/memories/spaceapps.jpg" },
   { id: "m5", title: "Hack Till Dawn", year: "[placeholder] year", caption: "Co-organizer. [placeholder] story", image: "assets/memories/htd.jpg" },
   { id: "m6", title: "µQuest Entrepreneurship Sprint", year: "[placeholder] year", caption: "Top winner. [placeholder] story", image: "assets/memories/muquest.jpg" },
@@ -104,12 +104,24 @@ export const hackathons = [
 ];
 
 export type Friend = { id: string; name: string; role: string; howTheyHelped: string; dialogue: string[]; portrait: string };
-export const friends: Friend[] = [1, 2, 3, 4, 5].map((i) => ({
-  id: `f${i}`, name: `[Friend ${i} name]`, role: "[placeholder] mentor / teammate / friend",
-  howTheyHelped: "[placeholder] how they helped Anandhu",
-  dialogue: [`Hi {name}! I'm [Friend ${i} name].`, "[placeholder] Tell the story of how I helped Anandhu here."],
-  portrait: ["av_1", "av_15", "av_38", "av_27", "av_49"][i - 1] ?? "av_1",
-}));
+export const friends: Friend[] = [
+  { id: "f1", name: "Alen Shince", role: "Designing friend", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Alen Shince \u2014 designing friend of Anandhu."], portrait: "av_1" },
+  { id: "f2", name: "Ashvel Ipe", role: "OS friend \u00b7 teammate in Team Kalamadamzz (Useless Project 3.0)", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Ashvel Ipe \u2014 os friend of Anandhu."], portrait: "av_15" },
+  { id: "f3", name: "Muthappa", role: "NSS friend", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Muthappa \u2014 nss friend of Anandhu."], portrait: "av_38" },
+  { id: "f4", name: "Mohil C", role: "Mentor senior", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Mohil C \u2014 mentor senior of Anandhu."], portrait: "av_27" },
+  { id: "f5", name: "Rebeen Thomas", role: "Mentor senior", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Rebeen Thomas \u2014 mentor senior of Anandhu."], portrait: "av_49" },
+  { id: "f6", name: "Safin M", role: "Mentor senior", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Safin M \u2014 mentor senior of Anandhu."], portrait: "av_3" },
+  { id: "f7", name: "Justin Biju", role: "Mentor senior", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Justin Biju \u2014 mentor senior of Anandhu."], portrait: "av_5" },
+  { id: "f8", name: "Goury Prince", role: "Mentor senior", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Goury Prince \u2014 mentor senior of Anandhu."], portrait: "av_16" },
+  { id: "f9", name: "Sneha Biju", role: "Mentor senior", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Sneha Biju \u2014 mentor senior of Anandhu."], portrait: "av_17" },
+  { id: "f10", name: "Jiss M Scaria", role: "Mentor senior", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Jiss M Scaria \u2014 mentor senior of Anandhu."], portrait: "av_9" },
+  { id: "f11", name: "Mevin Aby Manu", role: "Friend", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Mevin Aby Manu \u2014 friend of Anandhu."], portrait: "av_21" },
+  { id: "f12", name: "Jaya Neeraja S", role: "Friend", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Jaya Neeraja S \u2014 friend of Anandhu."], portrait: "av_18" },
+  { id: "f13", name: "Alan Jose", role: "Friend \u00b7 partner of Goury Prakash", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Alan Jose \u2014 friend of Anandhu."], portrait: "av_22" },
+  { id: "f14", name: "Goury Prakash", role: "Friend \u00b7 partner of Alan Jose", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Goury Prakash \u2014 friend of Anandhu."], portrait: "av_19" },
+  { id: "f15", name: "Christy Rony", role: "Friend", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Christy Rony \u2014 friend of Anandhu."], portrait: "av_24" },
+  { id: "f16", name: "Abhirami Achary", role: "Friend", howTheyHelped: "[placeholder] how they helped Anandhu", dialogue: ["Hi {name}! I'm Abhirami Achary \u2014 friend of Anandhu."], portrait: "av_25" },
+];
 
 export const contact = {
   email: "ananthuk012@gmail.com",
@@ -136,7 +148,23 @@ export const guideIntro = [
   "He's a full-stack builder and an open-source and community leader.",
 ];
 
+export const githubHighlights = [
+  { name: "RUNFREE-Marathon", description: "Website for the RUN FREE marathon.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/RUNFREE-Marathon", live: "https://runfree2027.vercel.app" },
+  { name: "Windows-Edition-TOM-the-CAT", description: "Project by Team Kalamadamzz (Ashvel Ipe & Anandhu Krishnan) for Useless Project 3.0 @ MBCCET.", language: "JavaScript", stars: 0, url: "https://github.com/Anandhu0724/Windows-Edition-TOM-the-CAT", live: "https://windows-blush-tau.vercel.app" },
+  { name: "Team-VajraM", description: "CHRONO-SHIFT: an app for calculating time dilation and finding habitable planets, with interactive space simulations.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/Team-VajraM", live: "" },
+  { name: "FUTURE_PE_3", description: "AI-powered SEO content cluster generator using Google Gemini.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/FUTURE_PE_3", live: "https://pillararchitect.vercel.app" },
+  { name: "FUTURE_PE_2", description: "Generative-AI UGC ad generator: scripts, character voices and marketing packs.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/FUTURE_PE_2", live: "https://future-pe-2.vercel.app" },
+  { name: "FUTURE_PE_1", description: "AI prompt engine for local business website copy.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/FUTURE_PE_1", live: "" },
+  { name: "Chaya.Kaapi.Kaddi", description: "Website for his shop.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/Chaya.Kaapi.Kaddi", live: "https://chaya-kaapi-kaddi.vercel.app" },
+  { name: "nrpf-mbccet", description: "NRPF MBCCET website.", language: "CSS", stars: 0, url: "https://github.com/Anandhu0724/nrpf-mbccet", live: "https://nrpf-mbccet.vercel.app" },
+  { name: "WelcomEFirstYears", description: "Team formation site for first years.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/WelcomEFirstYears", live: "https://welcomefellass.vercel.app" },
+  { name: "v0-budgetmaster", description: "\u00b5Budget budgeting app.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/v0-budgetmaster", live: "https://mubudget.vercel.app" },
+  { name: "certificate-generator", description: "Bulk certificate generator from a template and a names file.", language: "HTML", stars: 0, url: "https://github.com/Anandhu0724/certificate-generator", live: "" },
+  { name: "Anandhu-Krishnan-Portfolio", description: "Cinematic developer portfolio built with React, TypeScript and Tailwind CSS.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/Anandhu-Krishnan-Portfolio", live: "https://anandhuportfolio.vercel.app" },
+];
+
 export const fallbackRepos = [
+  ...githubHighlights,
   { name: "GitHub profile", description: "Couldn't load repositories right now. Visit the profile to see them all.", language: "", stars: 0, url: "https://github.com/Anandhu0724" },
 ];
 

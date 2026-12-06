@@ -36,3 +36,5 @@ use the editor.
 - Sprites are uploaded with lovable-assets into `src/game/assets/*.asset.json` and looked up by key in `src/game/sprites.ts`; replacing art means swapping pointers, not game code.
 - Photos only render when listed in `availableImages` in the data file, so missing files show a placeholder instead of a 404.
 - The engine and React UI talk only through `src/game/store.ts` (external store) and `engineRef`.
+- The in-game "Ask the Guide" chat calls `askGuide` in `src/lib/guide.functions.ts` (AI Gateway, facts from `portfolio.ts` only); questions it can't answer are saved to the `guide_questions` table, written only by the server.
+- Repo Row reads public repos from the GitHub REST API in the browser (no token needed); `githubHighlights` in the data file is the offline fallback.

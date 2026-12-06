@@ -7,6 +7,7 @@ import { bindKeyboard } from "@/game/input";
 import { Engine } from "@/game/engine";
 import { engineRef } from "@/game/engineRef";
 import * as P from "@/game/data/portfolio";
+import titleBg from "@/game/assets/title-bg.png.asset.json";
 import { Dialogue } from "./Dialogue";
 import { Modals } from "./Modals";
 import { TouchControls } from "./Touch";
@@ -47,18 +48,18 @@ function Title({ onStart }) {
   const hasSave = useStore((s) => s.hasSave);
   return (
     <div className="relative flex h-full flex-col items-center justify-center gap-8 overflow-hidden p-6">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,oklch(0.35_0.1_250),transparent_60%),radial-gradient(ellipse_at_bottom,oklch(0.35_0.12_150),transparent_60%)]" />
+      <img src={titleBg.url} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover [image-rendering:pixelated]" /><div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,oklch(0.15_0.05_250/0.55),oklch(0.12_0.04_250/0.75))]" />
       <div className="relative text-center">
         <p className="mb-4 font-pixel text-[10px] text-accent">A PORTFOLIO ADVENTURE</p>
         <h1 className="font-pixel text-3xl leading-tight text-secondary drop-shadow-[4px_4px_0_var(--color-primary)] sm:text-5xl">ANANDHU'S<br />WORLD</h1>
-        <p className="mx-auto mt-5 max-w-md text-lg text-muted">Explore the world of Anandhu Krishnan — his projects, clubs, memories and friends.</p>
+        <p className="mx-auto mt-5 max-w-md text-lg text-white drop-shadow-[2px_2px_0_#000]">Explore the world of Anandhu Krishnan — his projects, clubs, memories and friends.</p>
       </div>
       <div className="relative flex w-64 flex-col gap-3">
         <button autoFocus onClick={() => { audio.init(); audio.play("menu"); onStart(false); }} className="pixel-btn bg-primary px-4 py-3 font-pixel text-xs text-primary-foreground">NEW GAME</button>
         {hasSave && <button onClick={() => { audio.init(); audio.play("menu"); onStart(true); }} className="pixel-btn bg-secondary px-4 py-3 font-pixel text-xs text-secondary-foreground">CONTINUE</button>}
         <a href={P.contact.classic} target="_blank" rel="noopener noreferrer" className="pixel-btn bg-card px-4 py-2 text-center text-base text-card-foreground">Classic portfolio view ↗</a>
       </div>
-      <p className="relative text-sm text-muted">Arrow keys / WASD to move · E to interact · Esc for menu</p>
+      <p className="relative text-sm text-white drop-shadow-[2px_2px_0_#000]">Arrow keys / WASD to move · E to interact · Esc for menu</p>
     </div>
   );
 }

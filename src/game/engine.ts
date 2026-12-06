@@ -233,6 +233,7 @@ export class Engine {
   guide() {
     const menu = () => this.say({ speaker: "Guide", portrait: P.profile.portrait, pages: ["What would you like to know?"], choices: [
       { label: "Who are you?", action: () => this.say({ speaker: "Guide", portrait: P.profile.portrait, pages: [...P.guideIntro, ...P.profile.about], onEnd: menu }) },
+      { label: "Ask me anything", action: () => this.modal("ask") },
       { label: "Show me your projects", action: () => this.modal("projects") },
       { label: "Show me your clubs", action: () => this.modal("clubs") },
       { label: "Show me your memories", action: () => this.modal("memories") },
@@ -280,11 +281,11 @@ export class Engine {
     const curated = new Set(["automata", "spotsafe", "lokantar", "snehakoodu", "elam-sahayi", "elamsahayi", "rudhirasena", "treetag"]);
     const applyRepos = (list) => { const repos = list.slice(0, 12); store.set({ repos }); this.over.objects.forEach((o) => { if (o.kind === "building" && o.repoIndex != null) { o.name = repos[o.repoIndex]?.name || "Empty cottage"; } }); };
     try { const c = JSON.parse(localStorage.getItem("anandhus-world-repos") || "null"); if (c && Date.now() - c.t < 6 * 3600e3) return applyRepos(c.list); } catch {}
-    applyRepos(P.fallbackRepos);
+    applyRepos(P.fallbackRepos.slice(0, 12));
     try {
       const r = await fetch("https://api.github.com/users/Anandhu0724/repos?per_page=100&sort=updated"); if (!r.ok) return;
-      const data = await r.json(); if (!Array.isArray(data)) return;
-      const list = data.filter((d) => !d.fork && ![...curated].some((c) => d.name.toLowerCase().replace(/[^a-z]/g, "").includes(c.replace(/-/g, "")))).map((d) => ({ name: d.name, description: d.description || "No description yet.", language: d.language || "", stars: d.stargazers_count || 0, url: d.html_url }));
+      const data = await r.json(); if (!Array.isArray(data)) return; data.sort((a, b) => (b.description ? 1 : 0) - (a.description ? 1 : 0));
+      const list = data.filter((d) => !d.fork && !/^(skills|skills-|pull-shark|Anandhu0724$|learn-github|useless_project_temp)/i.test(d.name) && ![...curated].some((c) => d.name.toLowerCase().replace(/[^a-z]/g, "").includes(c.replace(/-/g, "")))).map((d) => ({ name: d.name, description: d.description || "No description yet.", language: d.language || "", stars: d.stargazers_count || 0, url: d.html_url, live: d.homepage || "" }));
       if (list.length) { applyRepos(list); try { localStorage.setItem("anandhus-world-repos", JSON.stringify({ t: Date.now(), list })); } catch {} }
     } catch {}
   }

@@ -149,7 +149,8 @@ export function buildOverworld(E) {
 
   // ---- Friends' Village ----
   const fpos = [[14, 64], [22, 64], [30, 64], [38, 64], [26, 74]];
-  P.friends.forEach((f, i) => {
+  P.friends.slice(5).forEach((f, i) => { const [x, y] = findFree(s, 12 + (i * 5) % 30, 71 + Math.floor(i / 6) * 11); npc(s, x, y, { name: f.name, portrait: f.portrait, roam: 2, lookIdx: i + 3, talk: () => E.friendTalk(f) }); });
+  P.friends.slice(0, 5).forEach((f, i) => {
     const [x, y] = fpos[i];
     const b = building(s, x, y, 1.0, { name: f.name + "'s House", tint: ["#e67e22", "#16a085", "#d36ba6", "#2b5fa6", "#7a3fb0"][i], enter: () => E.enterInterior("friend", f) });
     npc(s, b.door[0] + 1, b.door[1] + 1, { name: f.name, portrait: f.portrait, roam: 2, lookIdx: i + 2, talk: () => E.friendTalk(f) });
@@ -175,8 +176,20 @@ export function buildOverworld(E) {
   prop(s, 98, 23, "sign", { glow: true, interact: () => E.say({ speaker: "Mountain Base", pages: ["Grab climbing gear from the rack, then climb the cliffs.", "Use the yellow trail on the east side to slide back down.", "Surfboards wait by the river. Ride the current down to the lake!"] }) });
   prop(s, 92, 17, "rope", { solid: false }); prop(s, 96, 9, "rope", { solid: false });
   prop(s, 102, 3, "flag", { interact: () => E.summit() });
-  prop(s, 108, 4, "viewpoint", { interact: () => E.modal("map") });
   npc(s, 97, 5, { name: "Mountain Sage", portrait: "av_23", roam: 1, lookIdx: 4, talk: () => E.npcSay("Mountain Sage", "av_23", P.npcLines.summit) });
+
+  // ---- Hidden spots inspired by real places around Peermade & Idukki ----
+  const spot = (id, title, pages) => () => { E.achieve("spot-" + id, "Hidden spot: " + title + " ✨"); E.say({ speaker: title, pages }); };
+  rect(s, 110, 34, 4, 3, T.WATER); reserve(s, 109, 31, 6, 7);
+  prop(s, 110, 33, "waterfall", { w: 3, interact: spot("falls", "Valanjanganam Falls", ["A hidden waterfall tumbles out of the forest.", "Inspired by Valanjanganam Falls, on the Kuttikkanam–Mundakayam road near Peermade.", "Swim in the pool below if you have a surfboard!"]) });
+  prop(s, 84, 4, "viewpoint", { interact: spot("eagle", "Parunthumpara Viewpoint", ["Eagle Rock! The whole of Anandhu's World stretches out below you.", "Inspired by Parunthumpara, the famous rock viewpoint near Peermade."]) });
+  prop(s, 82, 5, "bench", {});
+  rect(s, 38, 81, 8, 5, T.FLOWER);
+  [[38, 81], [41, 81], [44, 81], [38, 85], [44, 85]].forEach(([x, y]) => prop(s, x, y, "spice", {}));
+  prop(s, 41, 84, "bench", { interact: spot("garden", "Spice Garden", ["Pepper, cardamom and cinnamon grow in this quiet garden.", "Inspired by the spice plantations of Idukki district."]) });
+  rect(s, 14, 20, 6, 4, T.FLOWER);
+  prop(s, 16, 21, "bench", { interact: spot("meadow", "Vagamon Meadows", ["Rolling green meadows and pine trees, hidden behind Hackathon Ridge.", "Inspired by the meadows and pine forest of Vagamon in Idukki."]) });
+  prop(s, 108, 4, "viewpoint", { interact: spot("summit-view", "Mountain-top View", ["The highest point in the world. Clouds drift below you.", "Press M to open the map and see every place you've discovered."]) });
 
   // collectibles: tech stack scattered around
   const spots = [[56, 10], [80, 14], [20, 20], [44, 6], [112, 30], [110, 55], [94, 15], [16, 75], [40, 84], [66, 82], [24, 41], [86, 44]];

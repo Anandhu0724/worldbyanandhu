@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { AskGuide } from "./AskGuide";
 import { useEffect, useRef, useState } from "react";
 import { store, useStore, defaultOutfit, toast } from "@/game/store";
 import { audio } from "@/game/audio";
@@ -77,8 +78,9 @@ export function Modals() {
     case "badge": return <Shell title={d.name} back={() => open("badges")}><div className="flex items-center gap-3"><span className="grid h-16 w-16 shrink-0 place-items-center rounded-full border-4 border-border font-pixel text-xl text-white" style={{ background: d.color }}>★</span><List items={d.items} /></div><div className="mt-3"><Photo src={d.photos[0] || ""} caption={d.name} /></div></Shell>;
     case "hackathons": return <Shell title="Hackathon Ridge · CTF Terminal"><div className="rounded border-4 border-border bg-[oklch(0.18_0.04_150)] p-3 font-mono text-base text-[oklch(0.85_0.2_150)]"><p>$ cat hackathons.log</p>{P.hackathons.map((h) => <p key={h.name}>&gt; {h.name} — <span className="text-white">{h.role}</span></p>)}<p className="animate-blink">_</p></div></Shell>;
     case "friends": return <Shell title="Friends' Village"><p className="mb-3">The people who helped Anandhu along the way.</p><div className="space-y-2">{P.friends.map((f) => <div key={f.id} className="flex items-center gap-3 rounded border-4 border-border bg-muted p-2"><img src={portraitUrl(f.portrait)} alt="" className="h-12 w-12 shrink-0 rounded object-cover" /><div className="min-w-0 flex-1"><div className="font-semibold">{f.name}</div><div className="text-sm text-muted-foreground">{f.role}</div><div className="text-sm">{f.howTheyHelped}</div></div><Btn onClick={() => { closeModal(); E()?.travelToBuilding(f.name + "'s House"); }}>Visit</Btn></div>)}</div></Shell>;
+    case "ask": return <Shell title="Ask the Guide"><AskGuide /></Shell>;
     case "repos": return <Repos />;
-    case "repo": return <Shell title={d.name} back={() => open("repos")}><p>{d.description}</p><p className="mt-2 text-sm text-muted-foreground">{d.language && <>Language: {d.language} · </>}★ {d.stars}</p><div className="mt-3"><LinkBtn href={d.url}>View on GitHub</LinkBtn></div></Shell>;
+    case "repo": return <Shell title={d.name} back={() => open("repos")}><p>{d.description}</p><p className="mt-2 text-sm text-muted-foreground">{d.language && <>Language: {d.language} · </>}★ {d.stars}</p><div className="mt-3 flex flex-wrap gap-2"><LinkBtn href={d.url}>View on GitHub</LinkBtn>{d.live && <LinkBtn href={d.live}>Open Live Site</LinkBtn>}</div></Shell>;
     case "photo": return <Shell title={d.caption}><Photo src={d.src} caption={d.caption} /></Shell>;
     case "contact": return <Contact />;
     case "trainer": return <Trainer />;
@@ -165,7 +167,7 @@ function Stats() {
 
 function Menu() {
   const [confirm, setConfirm] = useState(false);
-  const items = [["▶ Resume", () => closeModal()], ["👕 Wardrobe", () => open("wardrobe")], ["🗺 Map", () => open("map")], ["📊 Explorer Tracker", () => open("stats")], ["⚙ Settings", () => open("settings")], ["🎮 Controls", () => open("controls")], ["⭐ Credits", () => open("credits")]];
+  const items = [["▶ Resume", () => closeModal()], ["💬 Ask the Guide", () => open("ask")], ["👕 Wardrobe", () => open("wardrobe")], ["🗺 Map", () => open("map")], ["📊 Explorer Tracker", () => open("stats")], ["⚙ Settings", () => open("settings")], ["🎮 Controls", () => open("controls")], ["⭐ Credits", () => open("credits")]];
   return <Shell title="Menu"><div className="grid gap-2">{items.map(([l, f]) => <Btn key={l} onClick={f} className="text-left">{l}</Btn>)}
     {!confirm ? <Btn onClick={() => setConfirm(true)} className="bg-destructive text-left text-destructive-foreground">🗑 Reset Progress</Btn> : <div className="rounded border-4 border-destructive p-2"><p>Erase your save and start over?</p><div className="mt-2 flex gap-2"><Btn className="bg-destructive text-destructive-foreground" onClick={() => { E()?.destroy(); Engine.reset(); location.reload(); }}>Yes, reset</Btn><Btn onClick={() => setConfirm(false)}>Cancel</Btn></div></div>}
   </div></Shell>;
