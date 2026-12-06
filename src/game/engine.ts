@@ -496,8 +496,6 @@ export class Engine {
       for (const b of this.birds) { if (b.x < cx - 20 || b.x > cx + v.w + 20) continue; g.fillStyle = "#4a3a2a"; if (b.fly) { const w = Math.sin(t * 20) * 3; g.fillRect(b.x - 4, b.y + w, 4, 1); g.fillRect(b.x + 1, b.y - w, 4, 1); g.fillRect(b.x - 1, b.y, 2, 2); } else { g.fillRect(b.x, b.y, 4, 3); g.fillStyle = "#e8a04a"; g.fillRect(b.x + 4, b.y + 1, 1, 1); } }
       // butterflies by day
       if (night < 0.3) for (let i = 0; i < 6; i++) { const bx = (54 + i * 2.3) * TS + Math.sin(t * 0.7 + i) * 40, by = (50 + (i % 3)) * TS + Math.cos(t * 0.9 + i * 2) * 30; g.fillStyle = ["#f5e663", "#f28bb0", "#ffffff"][i % 3]; const fl = Math.abs(Math.sin(t * 12 + i)) * 3 + 1; g.fillRect(bx - fl, by, fl, 3); g.fillRect(bx + 1, by, fl, 3); }
-      // cloud shadows
-      if (!low && !rm && night < 0.5) { g.fillStyle = "rgba(20,30,50,0.10)"; for (const c of this.clouds) { g.beginPath(); g.ellipse(c.x, c.y, c.r, c.r * 0.5, 0, 0, 7); g.fill(); } }
       // mountain mist
       const zid = zoneAt(p.x, p.y).id; if (!low && zid === "mountain") { for (let i = 0; i < 5; i++) { g.fillStyle = "rgba(255,255,255,0.12)"; g.beginPath(); g.ellipse(cx + ((t * 20 + i * 300) % (v.w + 400)) - 200, cy + v.h * (0.2 + i * 0.15), 260, 40, 0, 0, 7); g.fill(); } const cloud = sprites.pixel_clouds; if (cloud?.width) { g.save(); g.globalAlpha = 0.42; for (let i = 0; i < 3; i++) g.drawImage(cloud, 88 * TS + ((t * 10 + i * 300) % (28 * TS)), (3 + i * 5) * TS, 180, 100); g.restore(); } }
     }
@@ -579,19 +577,9 @@ export class Engine {
       g.fillStyle = "rgba(0,0,0,0.22)"; g.beginPath(); g.ellipse(x + 16, y + 30, 9, 3.5, 0, 0, 7); g.fill();
       if (o.kind === "animal") { drawStreetAnimal(g,o.street || 'dog',x,y,t,o.moving,o.dir); return; }
       const mode = o.scuba ? "scuba" : "walk";
-      const idleSheet = o.spriteKey && sprites[`${o.spriteKey}_idle`];
-      const walkSheet = o.spriteKey && sprites[`${o.spriteKey}_walk`];
-      if (idleSheet?.width) {
-        const sheet = o.moving && walkSheet?.width ? walkSheet : idleSheet;
-        const frames = Math.floor(sheet.width / 32);
-        const frame = o.moving ? o.frame % frames : Math.floor(t * 3 + o.x) % frames;
-        g.save();
-        if (o.dir === 1) { g.translate(x + 36, 0); g.scale(-1, 1); g.drawImage(sheet, frame * 32, 0, 32, 48, 0, y - 22, 40, 56); }
-        else g.drawImage(sheet, frame * 32, 0, 32, 48, x - 4, y - 22, 40, 56);
-        g.restore();
-      } else g.drawImage(charSprite(o.look, o.dir, o.moving ? o.frame : 0, mode), x - 4, y - 22 + (o.scuba ? Math.sin(t * 2) * 2 : 0));
+      g.drawImage(charSprite(o.look, o.dir, o.moving ? o.frame : 0, mode), x - 4, y - 22 + (o.scuba ? Math.sin(t * 2) * 2 : 0));
       if (o.mansionGuest !== undefined && !o.moving && o.stayReady) {g.fillStyle=INK.paper;g.font='9px monospace';g.fillText(o.stayAction==='sleep'?'Zzz':o.stayAction==='eat'?'Meal':o.stayAction==='shower'?'Freshen up':'Resting',x-4,y-28);}
-      if (!o.spriteKey && !o.moving && (o.blinkT % 4) < 0.12 && o.dir === 0) { g.fillStyle = o.look.outfit.skin; g.fillRect(x + 8, y - 10, 12, 4); }
+      if (!o.moving && (o.blinkT % 4) < 0.12 && o.dir === 0) { g.fillStyle = o.look.outfit.skin; g.fillRect(x + 8, y - 10, 12, 4); }
       const dist = Math.abs(p.x - o.x) + Math.abs(p.y - o.y);
       if (dist <= 3) this.bubble(g, x + 16, y - 30, t, near !== o);
     }

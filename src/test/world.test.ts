@@ -41,10 +41,8 @@ describe("connected world", () => {
     const s = buildOverworld(engine());
     const villageFriends = s.objects.filter(o => o.kind === 'npc' && o.friendId?.startsWith('vf'));
     expect(villageFriends).toHaveLength(13);
-    expect(villageFriends.filter(o => ['vf2', 'vf4', 'vf8'].includes(o.friendId)).map(o => o.portrait)).toEqual(['av_27', 'av_15', 'av_20']);
-    expect(villageFriends.filter(o => o.spriteKey).map(o => [o.friendId, o.spriteKey])).toEqual([
-      ['vf2', 'friend_man'], ['vf5', 'friend_woman'],
-    ]);
+    expect(villageFriends.filter(o => ['vf2', 'vf3', 'vf4', 'vf7', 'vf8'].includes(o.friendId)).map(o => o.portrait)).toEqual(['av_27', 'av_13', 'av_15', 'av_15', 'av_20']);
+    expect(villageFriends.every(o => !o.spriteKey)).toBe(true);
     for (const friend of villageFriends) {
       expect(friend.roam).toBeGreaterThan(2);
       expect(friend.roamBounds).toEqual([9,61,37,26]);

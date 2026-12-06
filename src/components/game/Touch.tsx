@@ -21,15 +21,15 @@ function DPad() {
   }, []);
   const fromEvent = (e) => { const r = e.currentTarget.getBoundingClientRect(); const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; if (Math.hypot(x, y) < r.width * 0.12) return setDir(null); setDir(Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "down" : "up"); };
   return (
-    <div className="relative h-36 w-36 touch-none select-none rounded-full bg-panel" aria-label="Direction pad"
+    <div className="relative h-28 w-28 touch-none select-none rounded-full bg-panel" aria-label="Direction pad"
       onPointerDown={(e) => { e.preventDefault(); if (paused || pid.current !== null) return; audio.init(); pid.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); fromEvent(e); }}
       onPointerMove={(e) => { if (pid.current === e.pointerId) fromEvent(e); }}
       onPointerUp={(e) => { if (pid.current === e.pointerId) { pid.current = null; setDir(null); } }}
       onPointerCancel={(e) => { if (pid.current === e.pointerId) reset(); }} onLostPointerCapture={reset}>
-      <div className="absolute left-1/2 top-2 h-12 w-12 -translate-x-1/2 rounded-md border-2 border-panel-foreground/40 bg-panel-foreground/25 text-center leading-[3rem] text-panel-foreground">▲</div>
-      <div className="absolute bottom-2 left-1/2 h-12 w-12 -translate-x-1/2 rounded-md border-2 border-panel-foreground/40 bg-panel-foreground/25 text-center leading-[3rem] text-panel-foreground">▼</div>
-      <div className="absolute left-2 top-1/2 h-12 w-12 -translate-y-1/2 rounded-md border-2 border-panel-foreground/40 bg-panel-foreground/25 text-center leading-[3rem] text-panel-foreground">◀</div>
-      <div className="absolute right-2 top-1/2 h-12 w-12 -translate-y-1/2 rounded-md border-2 border-panel-foreground/40 bg-panel-foreground/25 text-center leading-[3rem] text-panel-foreground">▶</div>
+      <div className="absolute left-1/2 top-1 h-10 w-10 -translate-x-1/2 rounded-md border-2 border-panel-foreground/40 bg-panel-foreground/25 text-center leading-9 text-panel-foreground">▲</div>
+      <div className="absolute bottom-1 left-1/2 h-10 w-10 -translate-x-1/2 rounded-md border-2 border-panel-foreground/40 bg-panel-foreground/25 text-center leading-9 text-panel-foreground">▼</div>
+      <div className="absolute left-1 top-1/2 h-10 w-10 -translate-y-1/2 rounded-md border-2 border-panel-foreground/40 bg-panel-foreground/25 text-center leading-9 text-panel-foreground">◀</div>
+      <div className="absolute right-1 top-1/2 h-10 w-10 -translate-y-1/2 rounded-md border-2 border-panel-foreground/40 bg-panel-foreground/25 text-center leading-9 text-panel-foreground">▶</div>
     </div>
   );
 }
@@ -51,13 +51,13 @@ export function TouchControls({ docked }: { docked: boolean }) {
   const canBike = useStore((s) => s.hud.canBike); const under = useStore((s) => s.hud.underwater);
   const canDive = useStore((s) => s.hud.canDive);
   return (
-    <div className={docked ? "flex h-full items-center justify-between px-4" : "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between p-4"}>
+    <div className={docked ? "flex h-full w-full items-center justify-between gap-5 px-4" : "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between p-4"}>
       <div className="pointer-events-auto"><DPad /></div>
-      <div className="pointer-events-auto grid grid-cols-2 items-center gap-3">
-        <Btn label="☰" className="h-11 w-11 bg-panel text-xs" onTap={() => store.set({ modal: { type: "menu" } })} />
-        {under ? <Btn label="⬆" className="h-11 w-11 bg-accent/80 text-xs" onTap={() => engineRef.current?.surface()} /> : canDive ? <Btn label="🤿" className="h-11 w-11 bg-accent/80 text-sm" onTap={() => engineRef.current?.askDive()} /> : canBike ? <Btn label="🚲" className="h-11 w-11 bg-panel text-sm" onTap={() => engineRef.current?.toggleBike()} /> : <span />}
-        <Btn k="b" label="B" className="h-16 w-16 bg-accent/80 text-sm" />
-        <Btn k="a" label="A" className="h-16 w-16 -translate-y-4 bg-primary/85 text-sm" />
+      <div className="pointer-events-auto grid grid-cols-2 items-center justify-items-center gap-x-2 gap-y-1">
+        <Btn label="☰" className="h-10 w-10 bg-panel text-xs" onTap={() => store.set({ modal: { type: "menu" } })} />
+        {under ? <Btn label="⬆" className="h-10 w-10 bg-accent/80 text-xs" onTap={() => engineRef.current?.surface()} /> : canDive ? <Btn label="🤿" className="h-10 w-10 bg-accent/80 text-sm" onTap={() => engineRef.current?.askDive()} /> : canBike ? <Btn label="🚲" className="h-10 w-10 bg-panel text-sm" onTap={() => engineRef.current?.toggleBike()} /> : <span className="h-10 w-10" />}
+        <Btn k="b" label="B" className="h-14 w-14 bg-accent/80 text-sm" />
+        <Btn k="a" label="A" className="h-14 w-14 bg-primary/85 text-sm" />
       </div>
     </div>
   );

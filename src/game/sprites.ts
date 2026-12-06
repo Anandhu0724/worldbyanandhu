@@ -17,10 +17,6 @@ Object.assign(spriteUrls, {
   pack_summer_well: "/game-art/pack-summer-well.png",
   pack_summer_bridge_horizontal: "/game-art/pack-summer-bridge-horizontal.png",
   pack_underwater_background: "/game-art/pack-underwater-background.png",
-  friend_man_idle: "/game-art/friend-man-idle.png",
-  friend_man_walk: "/game-art/friend-man-walk.png",
-  friend_woman_idle: "/game-art/friend-woman-idle.png",
-  friend_woman_walk: "/game-art/friend-woman-walk.png",
 });
 export const sprites: Record<string, HTMLImageElement> = {};
 export function portraitUrl(key?: string) { return key ? key.startsWith("/") || key.startsWith("https://") ? key : spriteUrls[key] ?? "" : ""; }
