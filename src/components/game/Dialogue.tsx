@@ -51,6 +51,7 @@ export function Dialogue() {
     return () => window.removeEventListener("keydown", k);
   }, [d]);
   useEffect(() => { const h = () => ref.current.advance(); window.addEventListener("game-a", h); return () => window.removeEventListener("game-a", h); }, []);
+  useEffect(() => { const h = () => { if (!ref.current.showChoices) ref.current.close(); }; window.addEventListener("game-b", h); return () => window.removeEventListener("game-b", h); }, []);
 
   if (!d) return null;
   const hc = settings.highContrast;

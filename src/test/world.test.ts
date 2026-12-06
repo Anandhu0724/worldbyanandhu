@@ -9,6 +9,13 @@ const engine = () => ({
 });
 
 describe("connected world", () => {
+  it("keeps the direct village-to-memory gate open in both directions without equipment", () => {
+    const s = buildOverworld(engine());
+    for (const x of [60, 61]) for (let y = 54; y <= 59; y++) {
+      expect(WALK.has(tileAt(s, x, y)), `gate ${x},${y}`).toBe(true);
+      expect(s.solid.has(`${x},${y}`)).toBe(false);
+    }
+  });
   it("keeps every zone entrance reachable from the player spawn through walkable gates", () => {
     const s = buildOverworld(engine());
     const queue = [s.spawn];

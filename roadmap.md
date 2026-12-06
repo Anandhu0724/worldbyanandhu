@@ -1,4 +1,5 @@
 # Current tasks
+- [x] Check mobile controls and key world routes; fix and regression-test blocked movement.
 - [x] Fix hidden collisions and verify entrances, routes and equipment.
 - [x] Enrich forest scenery while keeping trails clear.
 - [x] Synchronize sky, lighting and visible clock with Indian Standard Time.

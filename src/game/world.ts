@@ -147,7 +147,7 @@ export function buildOverworld(E) {
   borderLine(s, true, 55, 68, 101, T.FENCE, ["74,55"]);
   borderLine(s, false, 101, 32, 54, T.FENCE, ["101,46", "101,47"]);
   borderRect(s, [66, 56, 36, 10], T.FENCE, ["74,56", "74,65", "101,61"]);
-  borderRect(s, [47, 57, 19, 30], T.FENCE, ["60,56", "61,56", "47,68", "47,69", "65,68", "65,69"]);
+  borderRect(s, [47, 57, 19, 30], T.FENCE, ["60,57", "61,57", "47,68", "47,69", "65,68", "65,69"]);
   borderRect(s, [8, 60, 39, 28], T.HEDGE, ["46,60", "46,68", "46,69"]);
   borderRect(s, [107, 22, 13, 46], T.HEDGE, ["107,46", "107,47", "107,61"]);
   rect(s, 86, 2, 2, 20, T.MOUNTAIN);
