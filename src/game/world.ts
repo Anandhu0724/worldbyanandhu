@@ -2,15 +2,15 @@
 // World layout: tiles, zones, buildings, props, NPCs and interiors. Coordinates are in 32px tiles.
 import { T, hash } from "./art";
 import * as P from "./data/portfolio";
-import { defaultOutfit } from "./store";
+import { defaultOutfit, store } from "./store";
 
 export const W = 120, H = 90;
 export const ZONES = [
   { id: "river", name: "River", rect: [102, 22, 7, 50], music: "river", amb: "river", entry: [101, 30] },
-  { id: "mountain", name: "Mountain", rect: [88, 0, 32, 22], music: "mountain", amb: "mountain", entry: [96, 23] },
+  { id: "mountain", name: "Mountain", rect: [88, 0, 32, 24], music: "mountain", amb: "mountain", entry: [96, 23] },
   { id: "start", name: "Start Village", rect: [50, 36, 22, 20], music: "village", amb: "village", entry: [57, 45] },
   { id: "colony", name: "Code Colony", rect: [68, 31, 34, 25], music: "colony", amb: "village", entry: [72, 46] },
-  { id: "reporow", name: "Repo Row", rect: [66, 56, 36, 10], music: "colony", amb: "village", entry: [68, 61] },
+  { id: "reporow", name: "Repo Row", rect: [66, 56, 36, 10], music: "colony", amb: "village", entry: [74, 61] },
   { id: "campus", name: "Campus Quarter", rect: [11, 29, 39, 30], music: "campus", amb: "village", entry: [46, 46] },
   { id: "memory", name: "Memory Lane", rect: [47, 57, 19, 30], music: "memory", amb: "village", entry: [60, 58] },
   { id: "friends", name: "Friends' Village", rect: [8, 60, 39, 28], music: "friends", amb: "forest", entry: [44, 68] },
@@ -39,6 +39,23 @@ export function addObj(s, o) {
 }
 const prop = (s, x, y, kind, opts: any = {}) => { reserve(s, x - 1, y - 1, (opts.w || 1) + 2, 3); return addObj(s, { kind: "prop", prop: kind, x, y, solidTiles: opts.solid === false ? [] : Array.from({ length: opts.w || 1 }, (_, i) => [x + i, y]), interTiles: opts.interact ? Array.from({ length: opts.w || 1 }, (_, i) => [x + i, y]) : [], ...opts }); };
 const sprite = (s, x, y, img, sc = 1, solid = true, opts: any = {}) => addObj(s, { kind: "sprite", img, x, y, s: sc, solidTiles: solid ? [[x, y]] : [], ...opts });
+
+// Solid tile borders make each region read like a Pokémon route: the only land
+// crossings are the marked gates. Water and mountain tiles remain natural walls.
+function borderRect(s, r, tile, gates: string[] = [], skipWater = false) {
+  const [rx, ry, rw, rh] = r; const open = new Set(gates);
+  const put = (x, y) => {
+    if (open.has(x + "," + y)) { if (!WATERS.has(tileAt(s, x, y))) set(s, x, y, T.PATH); reserve(s, x, y, 1, 1); return; }
+    if (skipWater && WATERS.has(tileAt(s, x, y))) return;
+    set(s, x, y, tile); reserve(s, x, y, 1, 1);
+  };
+  for (let x = rx; x < rx + rw; x++) { put(x, ry); put(x, ry + rh - 1); }
+  for (let y = ry + 1; y < ry + rh - 1; y++) { put(rx, y); put(rx + rw - 1, y); }
+}
+function borderLine(s, horizontal, fixed, from, to, tile, gates: string[] = []) {
+  const open = new Set(gates);
+  for (let i = from; i <= to; i++) { const x = horizontal ? i : fixed, y = horizontal ? fixed : i; if (open.has(x + "," + y)) { set(s, x, y, T.PATH); reserve(s, x, y, 1, 1); } else if (!WATERS.has(tileAt(s, x, y))) { set(s, x, y, tile); reserve(s, x, y, 1, 1); } }
+}
 
 // Buildings use the cottage sprite from the uploaded pack, recoloured per building.
 function building(s, x, y, sc, opts) {
@@ -108,6 +125,32 @@ export function buildOverworld(E) {
   rect(s, 52, 40, 18, 15, T.PATH); rect(s, 53, 49, 6, 6, T.FLOWER);
   for (let x = 82, y = 71; y <= 78; y++) set(s, x, y, T.DOCK); set(s, 81, 78, T.DOCK); set(s, 83, 78, T.DOCK);
   for (let y = 70; y <= 71; y++) for (let x = 79; x <= 84; x++) if (tileAt(s, x, y) === T.GRASS || tileAt(s, x, y) === T.SAND) set(s, x, y, T.SAND);
+
+  // Connected routes between regions. These are the gates left open below.
+  rect(s, 48, 16, 14, 2, T.PATH);       // Ridge ↔ Tea Hills
+  rect(s, 96, 29, 2, 6, T.PATH);       // Tea Hills ↔ Mountain Pass ↔ Code Colony
+  rect(s, 46, 55, 2, 15, T.PATH);      // Campus ↔ Friends' Village
+  rect(s, 74, 54, 2, 17, T.PATH);      // Code Colony ↔ Repo Row ↔ Lake
+  rect(s, 101, 61, 3, 1, T.PATH);      // Repo Row ↔ eastern bridge
+  [21, 22].forEach((y) => set(s, 115, y, T.STEPS));
+
+  // Continuous natural outer walls, then internal region boundaries.
+  rect(s, 0, 0, W, 2, T.MOUNTAIN); rect(s, 0, H - 2, W, 2, T.HEDGE);
+  rect(s, 0, 0, 3, H, T.HEDGE); rect(s, W - 3, 0, 3, H, T.MOUNTAIN);
+  borderRect(s, [88, 0, 32, 22], T.MOUNTAIN, ["96,21", "97,21", "115,21"], true);
+  borderRect(s, [12, 2, 38, 26], T.HEDGE, ["32,27", "33,27", "49,16", "49,17"]);
+  borderRect(s, [50, 3, 37, 28], T.HEDGE, ["50,16", "50,17", "60,30", "61,30", "96,30", "97,30"]);
+  borderRect(s, [11, 29, 39, 30], T.FENCE, ["32,29", "33,29", "49,46", "49,47", "46,58", "47,58"]);
+  borderLine(s, true, 36, 50, 67, T.FENCE, ["60,36", "61,36"]);
+  borderLine(s, true, 55, 50, 67, T.FENCE, ["60,55", "61,55"]);
+  borderLine(s, true, 31, 68, 101, T.FENCE, ["96,31", "97,31"]);
+  borderLine(s, true, 55, 68, 101, T.FENCE, ["74,55"]);
+  borderLine(s, false, 101, 32, 54, T.FENCE, ["101,46", "101,47"]);
+  borderRect(s, [66, 56, 36, 10], T.FENCE, ["74,56", "74,65", "101,61"]);
+  borderRect(s, [47, 57, 19, 30], T.FENCE, ["60,56", "61,56", "47,68", "47,69", "65,68", "65,69"]);
+  borderRect(s, [8, 60, 39, 28], T.HEDGE, ["46,60", "46,68", "46,69"]);
+  borderRect(s, [107, 22, 13, 46], T.HEDGE, ["107,46", "107,47", "107,61"]);
+
   // flower patches
   for (let i = 0; i < 260; i++) { const x = Math.floor(hash(i, 1, 77) * W), y = Math.floor(hash(1, i, 77) * H); if (tileAt(s, x, y) === T.GRASS) set(s, x, y, T.FLOWER); }
 
@@ -131,7 +174,8 @@ export function buildOverworld(E) {
   });
   prop(s, 70, 45, "sign", { glow: true, interact: () => E.say({ speaker: "Code Colony", pages: ["Every house here is one of Anandhu's projects.", "Repo Row (south) has cottages for his other GitHub repositories."] }) });
   // Repo Row cottages (filled from GitHub)
-  for (let i = 0; i < 12; i++) { const x = 70 + (i % 6) * 5, y = i < 6 ? 57 : 62; building(s, x, y, 0.85, { name: "Repo", tint: ["#2b5fa6", "#3f9b4a", "#8e44ad", "#e67e22", "#16a085", "#7f8c8d"][i % 6], repoIndex: i, enter: () => E.repoModal(i) }); }
+  for (let i = 0; i < 12; i++) { const x = 70 + (i % 6) * 5, y = i < 6 ? 57 : 62; building(s, x, y, 0.85, { name: "Repo", tint: ["#2b5fa6", "#3f9b4a", "#8e44ad", "#e67e22", "#16a085", "#7f8c8d"][i % 6], repoIndex: i, enter: () => E.enterInterior("repo", { id: "repo-" + i, repoIndex: i }) }); }
+  prop(s, 72, 54, "sign", { glow: true, interact: () => E.say({ speaker: "Repo Row Gate", pages: ["Follow the narrow path south between the cottages.", "Walk through any front door to meet the repository keeper and open its GitHub links."] }) });
 
   // ---- Campus Quarter ----
   const cpos = [[14, 31], [25, 31], [36, 31], [14, 38], [25, 38], [36, 38], [14, 49], [25, 49], [36, 49]];
@@ -172,7 +216,7 @@ export function buildOverworld(E) {
   // ---- River & Mountain ----
   prop(s, 101, 23, "rack", { board: true, interact: () => E.getBoard("river") });
   prop(s, 102, 14, "rack", { board: true, interact: () => E.getBoard("river") });
-  prop(s, 94, 22, "rack", { interact: () => E.getGear() });
+  prop(s, 94, 24, "rack", { interact: () => E.getGear() });
   prop(s, 98, 23, "sign", { glow: true, interact: () => E.say({ speaker: "Mountain Base", pages: ["Grab climbing gear from the rack, then climb the cliffs.", "Use the yellow trail on the east side to slide back down.", "Surfboards wait by the river. Ride the current down to the lake!"] }) });
   prop(s, 92, 17, "rope", { solid: false }); prop(s, 96, 9, "rope", { solid: false });
   prop(s, 102, 3, "flag", { interact: () => E.summit() });
@@ -190,6 +234,11 @@ export function buildOverworld(E) {
   rect(s, 14, 20, 6, 4, T.FLOWER);
   prop(s, 16, 21, "bench", { interact: spot("meadow", "Vagamon Meadows", ["Rolling green meadows and pine trees, hidden behind Hackathon Ridge.", "Inspired by the meadows and pine forest of Vagamon in Idukki."]) });
   prop(s, 108, 4, "viewpoint", { interact: spot("summit-view", "Mountain-top View", ["The highest point in the world. Clouds drift below you.", "Press M to open the map and see every place you've discovered."]) });
+  // Transparent layers from the uploaded forest pack form dense distant canopy.
+  sprite(s, 14, 3, "forest_canopy", 0.55, false, { floor: true });
+  sprite(s, 108, 24, "forest_canopy", 0.38, false, { floor: true });
+  prop(s, 44, 57, "sign", { glow: true, interact: () => E.say({ speaker: "South Gate", pages: ["Friends' Village is through the hedge gate below.", "The east path leads to Memory Lane; the north road returns to Campus Quarter."] }) });
+  prop(s, 98, 32, "sign", { glow: true, interact: () => E.say({ speaker: "Mountain Pass", pages: ["North: Tea Hills and the mountain climbing route.", "South: Code Colony. Follow the fenced roads to reach each district."] }) });
 
   // collectibles: tech stack scattered around
   const spots = [[56, 10], [80, 14], [20, 20], [44, 6], [112, 30], [110, 55], [94, 15], [16, 75], [40, 84], [66, 82], [24, 41], [86, 44]];
@@ -253,6 +302,19 @@ export function buildInterior(E, kind, data) {
     prop(s, 12, 2, "terminal", { interact: () => E.modal("project", data) });
     sprite(s, 2, 8, "shelf", 0.8, true); sprite(s, 13, 8, "barrel", 1.2, true); sprite(s, 4, 5, "table_oval", 0.9, true);
     npc(s, 9, 5, { name: data.npc.name, portrait: data.npc.portrait, roam: 0, lookIdx: 1, talk: () => E.npcSay(data.npc.name, data.npc.portrait, [...data.npc.lines, `Want the details? Check the board or the terminal.`]) });
+  } else if (kind === "repo") {
+    const r = store.get().repos[data.repoIndex] || P.fallbackRepos[data.repoIndex];
+    if (!r) {
+      s.name = "Empty Repository Cottage";
+      npc(s, 7, 5, { name: "Caretaker", portrait: "av_44", roam: 0, lookIdx: 4, talk: () => say("Caretaker", "av_44", ["This cottage is waiting for another public repository.", "Visit the other houses or check GitHub again later."]) });
+    } else {
+      s.name = r.name + " · Repository";
+      sprite(s, 7, 3, "repo_street", 0.22, false, { interTiles: [[7, 2], [7, 3]], interact: () => E.modal("repo", r) });
+      prop(s, 2, 1, "board", { solid: false, interTiles: [[2, 2]], interact: () => E.modal("repo", r) });
+      prop(s, 11, 2, "terminal", { interact: () => E.modal("repo", r), label: "Open Repository" });
+      sprite(s, 2, 8, "shelf", 0.8, true); sprite(s, 13, 8, "barrel", 1.2, true); sprite(s, 4, 6, "table_oval", 0.9, true);
+      npc(s, 8, 6, { name: "Repo Keeper", portrait: "av_44", roam: 0, lookIdx: 4, talk: () => E.npcSay("Repo Keeper", "av_44", [`Welcome to ${r.name}.`, r.description, r.language ? `Main language: ${r.language}.` : "", "Use the terminal or the wall display for the repository and live-site links."].filter(Boolean)) });
+    }
   } else if (kind === "club") {
     s.name = data.name;
     prop(s, 3, 1, "board", { solid: false, interTiles: [[3, 2]], interact: () => E.modal("club", data) });

@@ -2,7 +2,7 @@
 // Procedural art: tiles, characters and props. Sprite-sheet art from the uploaded packs is drawn via sprites.ts.
 import { sprites } from "./sprites";
 export const TS = 32;
-export const T = { GRASS: 0, PATH: 1, ROAD: 2, WATER: 3, DEEP: 4, SAND: 5, CLIFF: 6, ROCK: 7, TEA: 8, RIVER: 9, FLOOR: 10, WALL: 11, DOCK: 12, FLOWER: 13, DARK: 14, BRIDGE: 15, SNOW: 16, CARPET: 17, UWSAND: 18, UWROCK: 19, STEPS: 20, VOID: 21 };
+export const T = { GRASS: 0, PATH: 1, ROAD: 2, WATER: 3, DEEP: 4, SAND: 5, CLIFF: 6, ROCK: 7, TEA: 8, RIVER: 9, FLOOR: 10, WALL: 11, DOCK: 12, FLOWER: 13, DARK: 14, BRIDGE: 15, SNOW: 16, CARPET: 17, UWSAND: 18, UWROCK: 19, STEPS: 20, VOID: 21, HEDGE: 22, FENCE: 23, MOUNTAIN: 24 };
 
 function hash(x: number, y: number, s = 0) { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
 const px = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
@@ -78,6 +78,25 @@ export function drawTile(g, t, ox, oy, tx, ty, nb, depth = 0) {
     case T.UWSAND: { px(g, ox, oy, 32, 32, "#c2b98a"); speckle(g, ox, oy, ["#b0a878", "#d4cb9c", "#9e9768"], 20, tx, ty, 21, 1); break; }
     case T.UWROCK: { px(g, ox, oy, 32, 32, UW[4]); speckle(g, ox, oy, UW, 20, tx, ty, 22, 3); px(g, ox, oy, 32, 2, "rgba(255,255,255,0.08)"); break; }
     case T.STEPS: { px(g, ox, oy, 32, 32, RK[2]); for (let i = 0; i < 4; i++) { px(g, ox + 2, oy + i * 8, 28, 6, "#b6aa98"); px(g, ox + 2, oy + i * 8 + 6, 28, 2, "#5e544a"); } px(g, ox, oy, 2, 32, "#d9b44a"); px(g, ox + 30, oy, 2, 32, "#d9b44a"); break; }
+    case T.HEDGE: {
+      px(g, ox, oy, 32, 32, "#244b32");
+      for (let i = 0; i < 12; i++) { const cx = ox + Math.floor(hash(tx, ty, 200 + i) * 28), cy = oy + Math.floor(hash(ty, tx, 220 + i) * 24); px(g, cx, cy, 6, 6, ["#2f6740", "#3d7d49", "#559451"][i % 3]); px(g, cx + 1, cy, 3, 2, "#76ad5d"); }
+      px(g, ox, oy + 27, 32, 5, "#183a29"); break;
+    }
+    case T.FENCE: {
+      drawTile(g, T.GRASS, ox, oy, tx, ty, nb, depth);
+      const horizontal = nb.w === T.FENCE || nb.e === T.FENCE;
+      if (horizontal) { px(g, ox, oy + 9, 32, 4, "#8a5a32"); px(g, ox, oy + 21, 32, 4, "#8a5a32"); px(g, ox, oy + 9, 32, 1, "#c18a50"); px(g, ox, oy + 21, 32, 1, "#c18a50"); }
+      else { px(g, ox + 8, oy, 4, 32, "#8a5a32"); px(g, ox + 21, oy, 4, 32, "#8a5a32"); px(g, ox + 8, oy, 1, 32, "#c18a50"); px(g, ox + 21, oy, 1, 32, "#c18a50"); }
+      px(g, ox + 13, oy + 3, 7, 29, "#6b4423"); px(g, ox + 13, oy + 3, 7, 3, "#c99a5f"); px(g, ox + 14, oy + 6, 2, 21, "#9a6a3c"); break;
+    }
+    case T.MOUNTAIN: {
+      px(g, ox, oy, 32, 32, "#4f5154");
+      g.fillStyle = "#737a7c"; g.beginPath(); g.moveTo(ox - 3, oy + 31); g.lineTo(ox + 15, oy + 2); g.lineTo(ox + 35, oy + 31); g.fill();
+      g.fillStyle = "#969e9d"; g.beginPath(); g.moveTo(ox + 15, oy + 2); g.lineTo(ox + 22, oy + 31); g.lineTo(ox + 7, oy + 31); g.fill();
+      g.fillStyle = "#d9e4e5"; g.beginPath(); g.moveTo(ox + 9, oy + 12); g.lineTo(ox + 15, oy + 2); g.lineTo(ox + 22, oy + 13); g.lineTo(ox + 17, oy + 11); g.lineTo(ox + 14, oy + 16); g.fill();
+      px(g, ox, oy + 29, 32, 3, "#353b3d"); break;
+    }
     default: px(g, ox, oy, 32, 32, "#0b1020");
   }
 }
@@ -100,6 +119,22 @@ export function charSprite(look, dir, frame, mode) {
   c = document.createElement("canvas"); c.width = 40; c.height = 56;
   const g = c.getContext("2d"); g.translate(4, 6);
   drawChar(g, look, dir, frame, mode);
+  charCache.set(key, c); return c;
+}
+// Uploaded trainer art is used for the default looks; customised outfits and
+// special equipment keep the procedural renderer so wardrobe choices still show.
+export function playerSprite(look, dir, frame, mode) {
+  const girl = look.gender === "girl";
+  const defaultLook = girl
+    ? look.outfit.top === "#d9506b" && look.outfit.hairColor === "#3b2219" && look.outfit.cap === "none" && look.outfit.accessory === "none"
+    : look.outfit.top === "#2f6fd1" && look.outfit.hairColor === "#22160f" && look.outfit.cap === "none" && look.outfit.accessory === "none";
+  const im = sprites[girl ? "hero_girl" : "hero_boy"];
+  if (!defaultLook || (mode !== "walk" && mode !== "run") || !im?.width) return charSprite(look, dir, frame, mode);
+  const key = "trainer-" + (girl ? "girl" : "boy") + dir + (frame % 4);
+  let c = charCache.get(key); if (c) return c;
+  c = document.createElement("canvas"); c.width = 40; c.height = 56;
+  const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+  g.drawImage(im, (frame % 4) * 64, dir * 64, 64, 64, -8, 0, 56, 56);
   charCache.set(key, c); return c;
 }
 function drawChar(g, look, dir, frame, mode) {

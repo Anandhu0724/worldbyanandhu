@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Game engine: loop, player, NPCs, camera, chunked rendering, lighting, interactions and saving.
-import { TS, T, drawTile, charSprite, drawProp, hash } from "./art";
+import { TS, T, drawTile, charSprite, playerSprite, drawProp, hash } from "./art";
 import { sprites, tinted } from "./sprites";
 import { audio } from "./audio";
 import { input, pollGamepad } from "./input";
@@ -49,7 +49,9 @@ export class Engine {
       store.set({ player: d.player, settings: { ...store.get().settings, ...d.settings } });
       this.flags = d.flags || {}; this.visited = new Set(d.visited); this.collected = new Set(d.collected); this.seen = new Set(d.seen); this.achievements = new Set(d.achievements);
       this.over.objects = this.over.objects.filter((o) => !(o.kind === "item" && this.collected.has(o.id)));
-      this.placePlayer(this.over, d.pos.x, d.pos.y); this.updateStats(); store.set((s) => ({ hud: { ...s.hud, canBike: !!this.flags.bike } })); return true;
+      const valid = d.pos && WALK.has(tileAt(this.over, d.pos.x, d.pos.y)) && !this.over.solid.has(d.pos.x + "," + d.pos.y);
+      const [px, py] = valid ? [d.pos.x, d.pos.y] : this.over.spawn;
+      this.placePlayer(this.over, px, py); this.updateStats(); store.set((s) => ({ hud: { ...s.hud, canBike: !!this.flags.bike } })); return true;
     } catch { return false; }
   }
   static reset() { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem("anandhus-world-repos"); } catch {} }
@@ -202,7 +204,7 @@ export class Engine {
   enterInterior(kind, data) {
     const key = "in-" + kind + (data?.id || "");
     this.transition(() => {
-      if (!this.scenes[key]) this.scenes[key] = buildInterior(this, kind, data);
+      if (kind === "repo" || !this.scenes[key]) this.scenes[key] = buildInterior(this, kind, data);
       const s = this.scenes[key];
       this.returnTo = { x: this.player.x, y: this.player.y + (this.scene === this.over ? 0 : 0) };
       const p = this.player; if (p.mode === "bike") { p.mode = "walk"; store.set((st) => ({ hud: { ...st.hud, mode: "walk", bike: false } })); }
@@ -337,7 +339,7 @@ export class Engine {
   chunk(s, cx, cy) {
     const k = s.id + ":" + cx + "," + cy; let c = this.chunks.get(k); if (c) return c;
     c = document.createElement("canvas"); c.width = 16 * TS; c.height = 16 * TS; const g = c.getContext("2d");
-    for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const x = cx * 16 + i, y = cy * 16 + j; if (x >= s.w || y >= s.h) continue; const t = tileAt(s, x, y); drawTile(g, t, i * TS, j * TS, x, y, { n: tileAt(s, x, y - 1), s: tileAt(s, x, y + 1), w: tileAt(s, x - 1, y), e: tileAt(s, x + 1, y) }, s.depth[y * s.w + x]); }
+    for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const x = cx * 16 + i, y = cy * 16 + j; if (x >= s.w || y >= s.h) continue; const t = tileAt(s, x, y); if (s.underwater && t === T.UWSAND) continue; drawTile(g, t, i * TS, j * TS, x, y, { n: tileAt(s, x, y - 1), s: tileAt(s, x, y + 1), w: tileAt(s, x - 1, y), e: tileAt(s, x + 1, y) }, s.depth[y * s.w + x]); }
     this.chunks.set(k, c); return c;
   }
   render() {
@@ -349,6 +351,7 @@ export class Engine {
     if (this.shake > 0 && !rm) { cx += (Math.random() - 0.5) * 4; cy += (Math.random() - 0.5) * 4; }
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = s.underwater ? "#0d3550" : "#0b1020"; g.fillRect(0, 0, this.canvas.width, this.canvas.height);
     g.setTransform(z, 0, 0, z, Math.round(-cx * z), Math.round(-cy * z)); g.imageSmoothingEnabled = false;
+    if (s.underwater) { const im = sprites.underwater_bg; if (im?.width) g.drawImage(im, 0, 0, s.w * TS, s.h * TS); }
     const x0 = Math.floor(cx / TS) - 1, y0 = Math.floor(cy / TS) - 1, x1 = Math.ceil((cx + v.w) / TS) + 1, y1 = Math.ceil((cy + v.h) / TS) + 1;
     for (let ky = Math.max(0, Math.floor(y0 / 16)); ky <= Math.floor(y1 / 16); ky++) for (let kx = Math.max(0, Math.floor(x0 / 16)); kx <= Math.floor(x1 / 16); kx++) { if (kx * 16 >= s.w || ky * 16 >= s.h) continue; g.drawImage(this.chunk(s, kx, ky), kx * 16 * TS, ky * 16 * TS); }
     // animated water
@@ -390,7 +393,7 @@ export class Engine {
       // cloud shadows
       if (night < 0.5) { g.fillStyle = "rgba(20,30,50,0.10)"; for (const c of this.clouds) { g.beginPath(); g.ellipse(c.x, c.y, c.r, c.r * 0.5, 0, 0, 7); g.fill(); } }
       // mountain mist
-      const zid = zoneAt(p.x, p.y).id; if (zid === "mountain") { for (let i = 0; i < 5; i++) { g.fillStyle = "rgba(255,255,255,0.12)"; g.beginPath(); g.ellipse(cx + ((t * 20 + i * 300) % (v.w + 400)) - 200, cy + v.h * (0.2 + i * 0.15), 260, 40, 0, 0, 7); g.fill(); } }
+      const zid = zoneAt(p.x, p.y).id; if (zid === "mountain") { for (let i = 0; i < 5; i++) { g.fillStyle = "rgba(255,255,255,0.12)"; g.beginPath(); g.ellipse(cx + ((t * 20 + i * 300) % (v.w + 400)) - 200, cy + v.h * (0.2 + i * 0.15), 260, 40, 0, 0, 7); g.fill(); } const cloud = sprites.pixel_clouds; if (cloud?.width) { g.save(); g.globalAlpha = 0.42; for (let i = 0; i < 3; i++) g.drawImage(cloud, 88 * TS + ((t * 10 + i * 300) % (28 * TS)), (3 + i * 5) * TS, 180, 100); g.restore(); } }
     }
     // lighting
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -409,7 +412,7 @@ export class Engine {
       const look = store.get().player;
       const bob = mode === "scuba" ? Math.sin(t * 3) * 2 : mode === "surf" ? Math.sin(t * 4) * 1.5 : 0;
       g.fillStyle = "rgba(0,0,0,0.25)"; g.beginPath(); g.ellipse(p.px + 16, p.py + 30, 10, 4, 0, 0, 7); g.fill();
-      g.drawImage(charSprite(look, p.dir, frame, mode), p.px - 4, p.py - 22 + bob);
+      g.drawImage(playerSprite(look, p.dir, frame, mode), p.px - 4, p.py - 22 + bob);
       g.font = "bold 8px monospace"; g.textAlign = "center"; const nm = look.name; const w = g.measureText(nm).width + 6;
       g.fillStyle = "rgba(10,15,30,0.6)"; g.fillRect(p.px + 16 - w / 2, p.py - 30, w, 10); g.fillStyle = "#fff"; g.fillText(nm, p.px + 16, p.py - 22); g.textAlign = "left";
       return;
@@ -468,7 +471,7 @@ export class Engine {
     const s = this.over; const g = cv.getContext("2d");
     if (!this.minimapBase) {
       const c = document.createElement("canvas"); c.width = s.w; c.height = s.h; const mg = c.getContext("2d"); const im = mg.createImageData(s.w, s.h);
-      const col = { [T.GRASS]: [92, 154, 58], [T.FLOWER]: [110, 170, 70], [T.PATH]: [179, 140, 90], [T.ROAD]: [154, 138, 120], [T.WATER]: [70, 160, 210], [T.DEEP]: [40, 110, 170], [T.RIVER]: [60, 150, 200], [T.SAND]: [226, 199, 139], [T.CLIFF]: [110, 98, 89], [T.ROCK]: [138, 143, 116], [T.SNOW]: [232, 240, 247], [T.TEA]: [42, 109, 51], [T.DARK]: [44, 69, 55], [T.DOCK]: [154, 106, 60], [T.BRIDGE]: [154, 106, 60], [T.STEPS]: [217, 180, 74] };
+      const col = { [T.GRASS]: [92, 154, 58], [T.FLOWER]: [110, 170, 70], [T.PATH]: [179, 140, 90], [T.ROAD]: [154, 138, 120], [T.WATER]: [70, 160, 210], [T.DEEP]: [40, 110, 170], [T.RIVER]: [60, 150, 200], [T.SAND]: [226, 199, 139], [T.CLIFF]: [110, 98, 89], [T.ROCK]: [138, 143, 116], [T.SNOW]: [232, 240, 247], [T.TEA]: [42, 109, 51], [T.DARK]: [44, 69, 55], [T.DOCK]: [154, 106, 60], [T.BRIDGE]: [154, 106, 60], [T.STEPS]: [217, 180, 74], [T.HEDGE]: [36, 92, 55], [T.FENCE]: [138, 90, 50], [T.MOUNTAIN]: [100, 108, 110] };
       for (let i = 0; i < s.w * s.h; i++) { const c3 = col[s.tiles[i]] || [0, 0, 0]; im.data.set([...c3, 255], i * 4); }
       for (const o of s.objects) if (o.kind === "tree") { const i = (o.y * s.w + o.x) * 4; im.data.set([30, 80, 35, 255], i); } else if (o.kind === "building") { for (let j = 0; j < o.h; j++) for (let k = 0; k < o.w; k++) { const i = ((o.y + j) * s.w + o.x + k) * 4; if (i >= 0 && i < im.data.length) im.data.set([200, 70, 60, 255], i); } }
       mg.putImageData(im, 0, 0); this.minimapBase = c;
