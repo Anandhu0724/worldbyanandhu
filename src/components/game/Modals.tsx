@@ -13,6 +13,7 @@ import { Engine } from "@/game/engine";
 import { loadPhoto, releasePhotos } from "@/game/photos";
 import { explorationGoals } from "@/game/quests";
 import { Button } from "@/components/ui/button";
+import { EnhancementModal, LivingSettings } from "./Enhancements";
 
 const E = () => engineRef.current;
 export const closeModal = () => { guardInput(); releasePhotos(); audio.play("menu"); store.set({ modal: null }); requestAnimationFrame(() => engineRef.current?.canvas.focus()); };
@@ -99,7 +100,7 @@ export function Modals() {
     case "debug": return <DebugTools />;
     case "controls": return <Shell title="Controls" back={() => open("menu")}><ul className="space-y-1"><li><b>Move:</b> WASD / Arrow keys / D-Pad</li><li><b>Talk / interact:</b> E, Enter, Space or A</li><li><b>Run:</b> hold Shift or B (after you get the Running Shoes)</li><li><b>Bicycle:</b> C or the 🚲 button · bell: B while riding</li><li><b>Menu:</b> Esc · <b>Map:</b> M</li><li><b>Close windows:</b> Esc or B</li><li>Gamepads work too.</li></ul></Shell>;
     case "credits": return <Shell title="Credits" back={() => open("menu")}><p className="font-pixel text-xs">World created by Anandhu Krishnan</p><p className="mt-3">With thanks to:</p><List items={P.friends.map((f) => f.name)} /><p className="mt-3 text-sm text-muted-foreground">Pixel art packs: CraftPix.net free assets (trees, farm animals, paths, home tiles, fantasy avatars). Music and sounds are generated in code. Fonts: Pixelify Sans and Press Start 2P, SIL Open Font License.</p><div className="mt-3 flex flex-wrap gap-2"><LinkBtn href={P.contact.classic}>Classic View ↗</LinkBtn><Btn onClick={() => open("contact")}>Report an error or request removal</Btn></div></Shell>;
-    default: return null;
+    default: return <EnhancementModal type={m.type} data={d} Shell={Shell} Btn={Btn} />;
   }
 }
 
@@ -144,6 +145,7 @@ function Wardrobe() {
     <Swatches label="Bottom colour" value={o.bottom} list={CLOTH} onPick={(v) => set("bottom", v)} />
     <Swatches label="Shoes" value={o.shoes} list={CLOTH} onPick={(v) => set("shoes", v)} />
     <Opts label="Cap" value={o.cap} list={[["none", "None"], ["cap", "Cap"], ["beanie", "Beanie"]]} onPick={(v) => set("cap", v)} />
+    {!!E()?.flags.cosmetics?.length && <div className="border-t-2 border-border pt-3"><h4 className="text-sm">Explorer rewards</h4><div className="mt-2 flex flex-wrap gap-2">{E().flags.cosmetics.map((id, i) => <Btn key={id} onClick={() => { set("topStyle", "jacket"); set("top", CLOTH[(i+2)%CLOTH.length]); set("cap", "beanie"); }}>★ {id} jacket</Btn>)}</div></div>}
     <Opts label="Accessory" value={o.accessory} list={[["none", "None"], ["glasses", "Glasses"], ["scarf", "Scarf"]]} onPick={(v) => set("accessory", v)} />
   </div></div></Shell>;
 }
@@ -155,7 +157,8 @@ function Settings() {
   const Tog = ({ k, label }) => <label className="flex items-center justify-between gap-2"><span>{label}</span><input type="checkbox" checked={!!s[k]} onChange={(e) => set(k, e.target.checked)} className="h-5 w-5 accent-[var(--color-primary)]" /></label>;
   return <Shell title="Settings" back={() => open("menu")}><div className="space-y-2"><Slider k="master" label="Master" /><Slider k="music" label="Music" /><Slider k="sfx" label="SFX" /><Slider k="voice" label="Voice" /><Slider k="ambience" label="Ambience" />
     <label className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2"><span>Text speed</span><select value={s.textSpeed} onChange={(e) => set("textSpeed", +e.target.value)} className="rounded border-2 border-border bg-muted px-2 py-1"><option value={1}>Slow</option><option value={2}>Normal</option><option value={3}>Fast</option></select></label>
-    <Tog k="lowGraphics" label="Low Graphics" /><Tog k="muted" label="Mute all" /><Tog k="spokenVoice" label="Spoken voices (text-to-speech)" /><Tog k="reducedMotion" label="Reduced motion" /><Tog k="highContrast" label="High-contrast dialogue" /><Tog k="rain" label="Light rain" /><Tog k="showControls" label="Show on-screen controls" />
+    <Tog k="lowGraphics" label="Low Graphics" /><Tog k="muted" label="Mute all" /><Tog k="spokenVoice" label="Spoken voices (text-to-speech)" /><Tog k="reducedMotion" label="Reduced motion" /><Tog k="highContrast" label="High-contrast dialogue" /><Tog k="showControls" label="Show on-screen controls" />
+    <LivingSettings s={s} set={set} />
   </div></Shell>;
 }
 
@@ -163,20 +166,20 @@ function MapModal() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => { const c = ref.current; if (c && E()) E().renderMinimap(c, true); }, []);
   const visited = E()?.visited || new Set();
-  return <Shell title="World Map · Fast Travel" wide><canvas ref={ref} width={720} height={540} className="game-canvas mx-auto block w-full max-w-2xl rounded border-4 border-border" /><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{ZONES.map((z) => <Btn key={z.id} onClick={() => { closeModal(); E()?.travelTo(z.id); }}>{visited.has(z.id) ? "✓ " : ""}{z.name}</Btn>)}</div></Shell>;
+  return <Shell title="World Map · Fast Travel" wide><canvas ref={ref} width={720} height={540} className="game-canvas mx-auto block w-full max-w-2xl rounded border-4 border-border" /><Btn className="mt-2" onClick={() => { const c=ref.current, e=E(); if (!c || !e) return; e.renderMinimap(c,true); const g=c.getContext('2d'); const p=e.scene.outdoor?e.player:e.returnTo||e.player; g.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--primary'); g.lineWidth=3; g.beginPath(); g.arc(p.x*6,p.y*6,14,0,Math.PI*2); g.stroke(); }}>◎ Where am I?</Btn><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{ZONES.map((z) => <Btn key={z.id} onClick={() => { closeModal(); E()?.travelTo(z.id); }}>{visited.has(z.id) ? "✓ " : ""}{z.name}</Btn>)}</div></Shell>;
 }
 
 function Stats() {
   const st = useStore((s) => s.stats);
   const rows = [["Zones discovered", st.zones, st.zonesTotal], ["Project houses visited", st.houses, st.housesTotal], ["Club offices visited", st.offices, st.officesTotal], ["Collectibles", st.collectibles, st.collectiblesTotal], ["Friends met", st.friends, st.friendsTotal]];
-  const ach = { surf: "First surf", dive: "First dive", swim: "First swim", climb: "First climb", friend: "First friend", summit: "Summit reached", secret: "Secret message", konami: "Konami code", all: "Collected everything" };
+  const ach = { surf: "First surf", dive: "First dive", swim: "First swim", climb: "First climb", friend: "First friend", summit: "Summit reached", secret: "Secret message", konami: "Konami code", all: "Collected everything", 'tea-regular': 'Chaya Regular', eavesdropper: 'Eavesdropper', angler: 'Five fish', 'photo-falls': 'Waterfall photographer', cave: 'Cave treasure' };
   return <Shell title="Explorer Tracker" back={() => open("menu")}><div className="space-y-2">{rows.map(([l, a, b]) => <div key={l}><div className="flex justify-between text-base"><span>{l}</span><span>{a}/{b}</span></div><div className="h-3 rounded border-2 border-border bg-muted"><div className="h-full bg-success" style={{ width: `${b ? (a / b) * 100 : 0}%` }} /></div></div>)}</div><h4 className="mt-4 font-pixel text-[10px]">Achievements</h4><div className="mt-2 flex flex-wrap gap-2">{Object.entries(ach).map(([k, l]) => <span key={k} className={"rounded border-2 border-border px-2 py-0.5 text-sm " + (st.achievements.includes(k) ? "bg-secondary" : "bg-muted opacity-50")}>🏆 {l}</span>)}</div></Shell>;
 }
 
 function Menu() {
   const [confirm, setConfirm] = useState(false);
   const items = [["▶ Resume", () => closeModal()], ["Projects", () => open("projects")], ["Clubs", () => open("clubs")], ["Memories", () => open("memories")], ["Badges", () => open("badges")], ["Friends", () => open("friends")], ["GitHub", () => open("repos")], ["Contact", () => open("contact")], ["💬 Ask the Guide", () => open("ask")], ["👕 Wardrobe", () => open("wardrobe")], ["🗺 Map", () => open("map")], ["📊 Explorer Tracker", () => open("stats")], ["⚙ Settings", () => open("settings")], ["🎮 How to Play", () => open("onboarding")], ["✧ Exploration Journal", () => open("quests")], ["⭐ Credits", () => open("credits")]];
-  return <Shell title="Menu"><div className="grid gap-2">{items.map(([l, f]) => <Btn key={l} onClick={f} className="text-left">{l}</Btn>)}
+  return <Shell title="Menu"><div className="grid gap-2"><Btn onClick={() => open('chaya')}>☕ Chaya Kada</Btn><Btn onClick={() => open('activities')}>◇ Village Challenges</Btn><Btn onClick={() => { closeModal(); store.set({photoMode:true}); }}>📷 Photo Mode</Btn><Btn onClick={() => open('collection')}>✿ Field Collection</Btn>{items.map(([l, f]) => <Btn key={l} onClick={f} className="text-left">{l}</Btn>)}
     <LinkBtn href={P.contact.classic}>Classic View ↗</LinkBtn>
     {!confirm ? <Btn onClick={() => setConfirm(true)} className="bg-destructive text-left text-destructive-foreground">🗑 Reset Progress</Btn> : <div className="rounded border-4 border-destructive p-2"><p>Erase your save and start over?</p><div className="mt-2 flex gap-2"><Btn className="bg-destructive text-destructive-foreground" onClick={() => { E()?.destroy(); Engine.reset(); location.reload(); }}>Yes, reset</Btn><Btn onClick={() => setConfirm(false)}>Cancel</Btn></div></div>}
   </div></Shell>;
@@ -198,7 +201,9 @@ function Onboarding() {
 }
 function Quests() {
   const stats = useStore((s) => s.stats);
-  return <Shell title="Exploration Journal"><div className="space-y-4">{explorationGoals(stats).map((g) => <div key={g.id} className="border-b-2 border-border pb-3"><div className="flex justify-between gap-2"><b>{g.done >= g.total ? "★" : "☆"} {g.title}</b><span>{g.done}/{g.total}</span></div><p className="text-sm">{g.detail}</p><progress aria-label={g.title} value={g.done} max={g.total} className="my-2 h-3 w-full accent-[var(--color-success)]" /><Btn onClick={() => { closeModal(); E()?.travelTo(g.target); }}>Visit region →</Btn></div>)}</div></Shell>;
+  const living = useStore(s=>s.living);
+  const goals = explorationGoals(stats).concat([{id:'rumours',title:'Chaya eavesdropper',target:'chaya',done:Math.min(10,living.rumours),total:10,detail:'Hear ten different rumours; find the waterfall chest'}, {id:'clubs',title:'Meet every club president',target:'campus',done:stats.offices,total:stats.officesTotal,detail:'Visit all club offices'}, {id:'summit',title:'Reach the summit',target:'mountain',done:stats.achievements.includes('summit')?1:0,total:1,detail:'Find climbing gear and follow the mountain route'}, {id:'photo-falls',title:'Photograph the waterfall',target:'forest',done:stats.achievements.includes('photo-falls')?1:0,total:1,detail:'Save a picture near the waterfall'}, {id:'fish',title:'Catch 5 fish',target:'lake',done:Math.min(5,living.fish.length),total:5,detail:'Try your timing at the dock'}]);
+  return <Shell title="Exploration Journal"><div className="space-y-4">{goals.map((g) => <div key={g.id} className="border-b-2 border-border pb-3"><div className="flex justify-between gap-2"><b>{g.done >= g.total ? "★" : "☆"} {g.title}</b><span>{g.done}/{g.total}</span></div><p className="text-sm">{g.detail}</p><progress aria-label={g.title} value={g.done} max={g.total} className="my-2 h-3 w-full accent-[var(--color-success)]" /><Btn onClick={() => { if(E())E().flags.questTarget=g.target; closeModal(); E()?.travelTo(g.target); }}>Visit region →</Btn></div>)}</div></Shell>;
 }
 function DebugTools() {
   const debug = useStore((s) => s.debug); const [collision, setCollision] = useState(E()?.collision !== false);

@@ -1,0 +1,4 @@
+// @ts-nocheck
+import { useEffect, useRef } from 'react';
+import { INK } from '@/game/livingArt';
+export function TitleAtmosphere(){const ref=useRef(null);useEffect(()=>{const c=ref.current;if(!c)return;const g=c.getContext('2d');let raf=0;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const draw=now=>{const r=c.getBoundingClientRect();c.width=r.width;c.height=r.height;g.clearRect(0,0,c.width,c.height);const t=reduced?0:now/1000;for(let i=0;i<8;i++){const x=(c.width*.1+i*79+t*9)%(c.width+30),y=c.height*.16+Math.sin(i*3+t*.7)*30;g.strokeStyle=INK.paper;g.lineWidth=2;g.beginPath();g.moveTo(x-4,y+Math.sin(t*3+i)*2);g.lineTo(x,y);g.lineTo(x+4,y+Math.sin(t*3+i)*2);g.stroke();}if(!reduced)raf=requestAnimationFrame(draw);};raf=requestAnimationFrame(draw);return()=>cancelAnimationFrame(raf);},[]);return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full"/>;}

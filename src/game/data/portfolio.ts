@@ -176,3 +176,7 @@ export const availableImages = new Set<string>([]);
 
 // Map logical content paths to imported Lovable asset pointer URLs.
 export const imageSources: Record<string, string> = {};
+
+// Owner updates only; never turn fictional newspaper stories into portfolio facts.
+export const news: { title: string; date: string; body: string }[] = [];
+export const activityWords = techStack.filter(word => !word.includes('/')).concat(['const world = "hello";', 'git commit', 'React.useState']);

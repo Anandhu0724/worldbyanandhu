@@ -1,4 +1,7 @@
 # Current tasks
+- [x] Group 1–3: bounded weather, lighting, wildlife, companion and Chaya Kada conversations; verify saves/mobile.
+- [x] Group 4–6: Kerala landmarks, tea orders/newspaper, secrets, fishing and local mini-games; verify routes/rewards.
+- [x] Group 7–9: photo mode, camera feel, quest navigation and performance safeguards; final desktop/mobile verification.
 - [x] Check mobile controls and key world routes; fix and regression-test blocked movement.
 - [x] Fix hidden collisions and verify entrances, routes and equipment.
 - [x] Enrich forest scenery while keeping trails clear.

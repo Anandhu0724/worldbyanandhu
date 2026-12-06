@@ -44,3 +44,7 @@ use the editor.
 - Photo resources are demand-loaded in UI and released at modal/interior boundaries; consent and media URLs live in portfolio data to prevent unsafe or broken image rendering.
 - Keep sprite discovery restricted to PNG pointers; fonts and non-sprite media must not enter eager Image loading.
 - Offline caching is production-only and restricted to same-origin public game assets; never cache auth, server functions or API requests.
+- Living-world effects and activity progress use the existing engine flags/save schema; the React store carries only live display state to preserve old saves.
+- Fictional Chaya dialogue is editable in `src/data/banter.js`; personal facts and owner updates still come only from portfolio data so village humour cannot invent biography.
+- Share explicit effect budgets, reuse visible objects for overhead rendering, and disable costly effects in Low Graphics to keep mobile rendering bounded.
+- Mini-game rules are pure browser-safe helpers with concrete regression tests so UI changes cannot change rewards or puzzle outcomes silently.

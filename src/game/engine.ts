@@ -8,6 +8,9 @@ import { store, toast, fill } from "./store";
 import { worldTime } from "./worldTime";
 import { slowFrameDuration, shouldOfferLowGraphics } from "./performance";
 import { releasePhotos } from "./photos";
+import { LivingWorld } from "./living";
+import { drawLiving } from "./livingArt";
+import { LIMITS, mergeWorldSettings } from "./enhancementRules";
 import * as P from "./data/portfolio";
 import { buildOverworld, buildInterior, buildUnderwater, tileAt, zoneAt, ZONES, WALK, WATERS, surfaceOf } from "./world";
 
@@ -30,6 +33,7 @@ export class Engine {
     this.over = buildOverworld(this); this.scenes.overworld = this.over;
     this.scenes.underwater = buildUnderwater(this);
     this.scene = this.over;
+    this.living = new LivingWorld(this); this.livingSprites = sprites;
     for (let i = 0; i < 40; i++) this.fireflies.push({ x: Math.random() * 120 * TS, y: Math.random() * 90 * TS, p: Math.random() * 6 });
     for (let i = 0; i < 8; i++) this.clouds.push({ x: Math.random() * 120 * TS, y: Math.random() * 90 * TS, r: 120 + Math.random() * 160 });
     for (let i = 0; i < 14; i++) { const x = 52 + Math.random() * 18, y = 48 + Math.random() * 6; this.birds.push({ x: x * TS, y: y * TS, vx: 0, vy: 0, fly: 0, hx: x * TS, hy: y * TS }); }
@@ -50,7 +54,7 @@ export class Engine {
   load() {
     try {
       const d = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (!d) return false;
-      store.set({ player: d.player, settings: { ...store.get().settings, ...d.settings } });
+      store.set({ player: d.player, settings: mergeWorldSettings(store.get().settings,d.settings) });
       this.flags = d.flags || {}; this.visited = new Set(d.visited); this.collected = new Set(d.collected); this.seen = new Set(d.seen); this.achievements = new Set(d.achievements);
       this.over.objects = this.over.objects.filter((o) => !(o.kind === "item" && this.collected.has(o.id)));
       const valid = d.pos && WALK.has(tileAt(this.over, d.pos.x, d.pos.y)) && !this.over.solid.has(d.pos.x + "," + d.pos.y);
@@ -63,6 +67,7 @@ export class Engine {
   // ---------------- lifecycle ----------------
   start(fromSave) {
     if (!fromSave || !this.load()) { const [x, y] = this.over.spawn; this.placePlayer(this.over, x, y); this.player.dir = 0; }
+    this.living.intro = !fromSave ? 6 : 0;
     this.applySettings();
     this.last = performance.now();
     const loop = (t) => { this.raf = requestAnimationFrame(loop); this.frame(t); };
@@ -73,17 +78,17 @@ export class Engine {
   }
   destroy() { cancelAnimationFrame(this.raf); clearInterval(this.saveTimer); clearTimeout(this.bannerT); releasePhotos(); this.save(); }
   applySettings() { const st = store.get().settings; audio.setVolumes(st); }
-  placePlayer(scene, x, y) { this.scene = scene; const p = this.player; p.x = x; p.y = y; p.px = x * TS; p.py = y * TS; p.moving = false; this.snapCam(); audio.playMusic(scene.outdoor ? zoneAt(x, y).music : scene.music); audio.setAmbience(scene.indoor ? "indoor" : scene.underwater ? "underwater" : zoneAt(x, y).amb, this.isNight()); audio.setUnderwater(!!scene.underwater); store.set((s) => ({ hud: { ...s.hud, underwater: !!scene.underwater } })); }
+  placePlayer(scene, x, y) { this.scene = scene; const p = this.player; p.x = x; p.y = y; p.px = x * TS; p.py = y * TS; p.moving = false; this.living.pet={x,y}; this.snapCam(); audio.playMusic(scene.outdoor ? zoneAt(x, y).music : scene.music); audio.setAmbience(scene.indoor ? "indoor" : scene.underwater ? "underwater" : zoneAt(x, y).amb, this.isNight()); audio.setUnderwater(!!scene.underwater); store.set((s) => ({ hud: { ...s.hud, underwater: !!scene.underwater } })); }
 
   resize() {
     const r = this.canvas.getBoundingClientRect(); const dpr = Math.min(2, window.devicePixelRatio || 1);
     this.canvas.width = Math.max(1, Math.round(r.width * dpr)); this.canvas.height = Math.max(1, Math.round(r.height * dpr));
     const fit = Math.min(this.canvas.height / (12 * TS), this.canvas.width / ((r.width < r.height ? 10 : 18) * TS));
-    this.zoom = Math.max(1, Math.round(fit * 4) / 4);
+    this.zoom = Math.max(1, Math.round(fit * 4) / 4); this.baseZoom = this.zoom;
     this.ctx.imageSmoothingEnabled = false;
   }
 
-  paused() { const s = store.get(); return s.screen !== "game" || !!s.dialogue || !!s.modal || s.lowGraphicsPrompt || this.fadeDir !== 0; }
+  paused() { const s = store.get(); return s.screen !== "game" || !!s.dialogue || !!s.modal || s.photoMode || this.living.sitting || this.living.intro > 0 || s.lowGraphicsPrompt || this.fadeDir !== 0; }
 
   frame(now) {
     pollGamepad();
@@ -105,7 +110,9 @@ export class Engine {
 
   // ---------------- update ----------------
   update(dt) {
+    if (store.get().photoMode) return;
     this.time += dt;
+    this.living.update(dt);
     const now = Date.now();
     if (Math.floor(now / 1000) !== this.lastClockSecond) {
       this.lastClockSecond = Math.floor(now / 1000); const current = worldTime(now); const wasNight = this.isNight(); this.clock = current.clock;
@@ -122,9 +129,11 @@ export class Engine {
     // global keys
     if (input.take("menu")) { audio.play("menu"); store.set({ modal: { type: "menu" } }); return; }
     if (input.take("map")) { store.set({ modal: { type: "map" } }); return; }
+    if (input.take("quest")) { store.set({ modal: { type: "quests" } }); return; }
+    if (input.take("photo")) { store.set({ photoMode: true }); return; }
     if (input.take("c")) this.toggleBike();
     const p = this.player;
-    if (input.take("a") && !p.moving) { this.interact(); return; }
+    if (!p.moving && input.take("a")) { this.interact(); return; }
     if (input.pressed.has("b") && this.player.mode === "bike") audio.play("bell");
     input.pressed.delete("b");
     if (p.moving) {
@@ -146,10 +155,10 @@ export class Engine {
     if (p.turnT > 0) { p.turnT -= dt; return; }
     this.tryMove(d);
   }
-  speed() { const p = this.player; if (p.mode === "surf") return tileAt(this.scene, p.x, p.y) === T.RIVER || tileAt(this.scene, p.fromX, p.fromY) === T.RIVER ? SPEED.river : SPEED.surf; if (p.mode === "climb") return SPEED.climb; if (p.mode === "scuba") return SPEED.scuba; if (p.mode === "bike") return SPEED.bike; if (input.held.has("b") && this.flags.shoes) return SPEED.run; return SPEED.walk; }
+  speed() { const p = this.player; if (p.mode === "surf") return tileAt(this.scene, p.x, p.y) === T.RIVER || tileAt(this.scene, p.fromX, p.fromY) === T.RIVER ? SPEED.river : SPEED.surf; if (p.mode === "climb") return SPEED.climb; if (p.mode === "scuba") return SPEED.scuba; if (p.mode === "bike") return SPEED.bike; const boost = this.flags.teaBoostUntil > Date.now() ? 1.25 : 1; if (input.held.has("b") && this.flags.shoes) return SPEED.run * boost; return SPEED.walk * boost; }
   running() { return this.player.mode === "walk" && input.held.has("b") && this.flags.shoes; }
 
-  blocked(x, y) { const s = this.scene; if (s.solid.has(x + "," + y)) return true; for (const o of s.objects) if (o.kind === "npc" && o.x === x && o.y === y) return true; return false; }
+  blocked(x, y) { const s = this.scene; if (s.solid.has(x + "," + y)) return true; for (const o of s.objects) if (o.kind === "npc" && !o.hidden && o.x === x && o.y === y) return true; return false; }
   tryMove(d, current = false) {
     const p = this.player, s = this.scene; const [dx, dy] = DIRS[d]; const nx = p.x + dx, ny = p.y + dy;
     const t = tileAt(s, nx, ny), here = tileAt(s, p.x, p.y);
@@ -209,7 +218,7 @@ export class Engine {
   // ---------------- interactions ----------------
   interact() {
     const p = this.player, s = this.scene; const [dx, dy] = DIRS[p.dir]; const fx = p.x + dx, fy = p.y + dy;
-    for (const o of s.objects) if (o.kind === "npc" && o.x === fx && o.y === fy) { o.dir = [3, 2, 1, 0][p.dir]; o.talking = true; o.talk?.(); return; }
+    for (const o of s.objects) if (o.kind === "npc" && !o.hidden && o.x === fx && o.y === fy) { o.dir = [3, 2, 1, 0][p.dir]; o.talking = true; o.talk?.(); return; }
     const o = s.inter.get(fx + "," + fy) || s.inter.get(p.x + "," + p.y);
     if (o) { if (o.kind === "building") return this.enterBuilding(o); audio.play("menu"); o.interact?.(); }
   }
@@ -223,7 +232,7 @@ export class Engine {
   transition(cb) { this.fadeDir = 1; this.fade = 0; this.fadeCb = cb; }
   enterBuilding(b) { audio.play("door"); if (b.track) { this.seen.add(b.track[0] + ":" + b.track[1]); this.updateStats(); } b.enter?.(); }
   enterInterior(kind, data) {
-    releasePhotos();
+    this.living.cancelRace(); this.living.stand(); releasePhotos();
     const key = "in-" + kind + (data?.id || "");
     this.transition(() => {
       if (kind === "repo" || !this.scenes[key]) this.scenes[key] = buildInterior(this, kind, data);
@@ -239,7 +248,7 @@ export class Engine {
     audio.play("door");
     this.transition(() => { const r = this.returnTo || { x: this.over.spawn[0], y: this.over.spawn[1] }; this.placePlayer(this.over, r.x, r.y); this.player.dir = 0; this.zone = null; this.enterZoneCheck(true); });
   }
-  teleport(x, y) { releasePhotos(); this.transition(() => { const p = this.player; p.mode = "walk"; const valid = (a, b) => WALK.has(tileAt(this.over, a, b)) && !this.over.solid.has(a + "," + b); if (!valid(x, y)) { const queue = [[x, y]], seen = new Set(); while (queue.length) { const [a, b] = queue.shift(); if (seen.has(a + "," + b) || a < 0 || b < 0 || a >= this.over.w || b >= this.over.h) continue; seen.add(a + "," + b); if (valid(a, b)) { x = a; y = b; break; } for (const [dx, dy] of DIRS) queue.push([a + dx, b + dy]); } } this.placePlayer(this.over, x, y); this.zone = null; this.enterZoneCheck(true); store.set((s) => ({ hud: { ...s.hud, mode: "walk", underwater: false, bike: false } })); }); }
+  teleport(x, y) { this.living.cancelRace(); this.living.stand(); releasePhotos(); this.transition(() => { const p = this.player; p.mode = "walk"; const valid = (a, b) => WALK.has(tileAt(this.over, a, b)) && !this.over.solid.has(a + "," + b); if (!valid(x, y)) { const queue = [[x, y]], seen = new Set(); while (queue.length) { const [a, b] = queue.shift(); if (seen.has(a + "," + b) || a < 0 || b < 0 || a >= this.over.w || b >= this.over.h) continue; seen.add(a + "," + b); if (valid(a, b)) { x = a; y = b; break; } for (const [dx, dy] of DIRS) queue.push([a + dx, b + dy]); } } this.placePlayer(this.over, x, y); this.zone = null; this.enterZoneCheck(true); store.set((s) => ({ hud: { ...s.hud, mode: "walk", underwater: false, bike: false } })); }); }
   travelTo(zoneId) { const z = ZONES.find((z) => z.id === zoneId); if (z) this.teleport(z.entry[0], z.entry[1]); }
   travelToBuilding(name) { const b = this.over.objects.find((o) => o.kind === "building" && o.name === name); if (b) this.teleport(b.door[0], b.door[1] + 1); else { const person = this.over.objects.find((o) => o.kind === "npc" && name === o.name + "'s House"); if (person) this.teleport(person.x, person.y + 1); } }
 
@@ -319,6 +328,7 @@ export class Engine {
   updateNpcs(dt) {
     for (const o of this.scene.objects) {
       if (o.kind !== "npc" && o.kind !== "animal") continue;
+      if (o.hidden || (o.kind === "animal" && store.get().settings.lowGraphics)) continue;
       o.blinkT = (o.blinkT || 0) + dt;
       if (o.moving) { o.t += dt * (o.kind === "animal" ? 1.5 : 2.5); o.frame = Math.floor(o.t * 4) % 4; if (o.t >= 1) { o.moving = false; o.fx = o.x; o.fy = o.y; } continue; }
       if (o.talking || (o.roam ?? (o.kind === "animal" ? 3 : 0)) <= 0) continue;
@@ -337,7 +347,7 @@ export class Engine {
     }
   }
   updateLife(dt) {
-    if (!this.scene.outdoor) return;
+    if (!this.scene.outdoor || store.get().settings.lowGraphics) return;
     const p = this.player;
     for (const b of this.birds) {
       const dist = Math.hypot(b.x - p.px, b.y - p.py);
@@ -352,7 +362,8 @@ export class Engine {
   updateParticles(dt) {
     for (const q of this.particles) { q.life -= dt; if (q.vx) q.x += q.vx * dt; if (q.vy) q.y += q.vy * dt; if (q.t === "smoke") { q.y -= 14 * dt; q.x += 6 * dt; } }
     this.particles = this.particles.filter((q) => q.life > 0);
-    for (const f of this.footprints) f.life -= dt; this.footprints = this.footprints.filter((f) => f.life > 0);
+    for (const f of this.footprints) f.life -= dt; this.footprints = this.footprints.filter((f) => f.life > 0).slice(-LIMITS.particles);
+    this.particles = this.particles.slice(-LIMITS.particles);
   }
 
   // ---------------- rendering ----------------
@@ -366,9 +377,14 @@ export class Engine {
     this.chunks.set(k, c); return c;
   }
   render() {
+    const targetZoom = (this.baseZoom || this.zoom) * (this.living.sitting ? 1.12 : store.get().dialogue ? 1.05 : this.player.mode === "bike" || this.player.y < 8 && this.scene.outdoor ? .88 : 1);
+    this.zoom += (targetZoom - this.zoom) * .06;
     const g = this.ctx, s = this.scene, p = this.player, z = this.zoom; const v = this.viewSize();
     // smooth camera
-    const tx = p.px + 16 - v.w / 2, ty = p.py + 16 - v.h / 2; const rm = store.get().settings.reducedMotion;
+    const ahead = p.moving && !store.get().photoMode ? DIRS[p.dir] : [0,0];
+    const focus=this.living.sitting?this.over.objects.find(o=>o.regular===(this.living.activeIds[this.living.seat]||'master')):null;
+    const fly=this.living.intro>0&&!store.get().modal ? {x:(57+Math.sin((6-this.living.intro)*.8)*22)*TS,y:(44-Math.sin((6-this.living.intro)*.5)*22)*TS}:null;
+    const tx = (fly?.x||focus?.x*TS||p.px) + 16 + ahead[0]*24 + (this.photoPan?.x || 0) - v.w / 2, ty = (fly?.y||focus?.y*TS||p.py) + 16 + ahead[1]*24 + (this.photoPan?.y || 0) - v.h / 2; const rm = store.get().settings.reducedMotion;
     this.cam.x += (tx - this.cam.x) * (rm ? 1 : 0.18); this.cam.y += (ty - this.cam.y) * (rm ? 1 : 0.18); this.clampCam();
     let cx = this.cam.x, cy = this.cam.y;
     if (this.shake > 0 && !rm) { cx += (Math.random() - 0.5) * 4; cy += (Math.random() - 0.5) * 4; }
@@ -391,7 +407,7 @@ export class Engine {
     // objects
     const vis = [];
     const pad = 160;
-    for (const o of s.objects) { const ox = o.x * TS, oy = o.y * TS; if (ox < cx - pad || ox > cx + v.w + pad || oy < cy - 40 || oy > cy + v.h + pad * 1.6) continue; if (o.hidden) continue; vis.push(o); }
+    for (const o of s.objects) { const ox = o.x * TS, oy = o.y * TS; if (ox < cx - pad || ox > cx + v.w + pad || oy < cy - 40 || oy > cy + v.h + pad * 1.6) continue; if (o.hidden || low && o.kind === "animal") continue; vis.push(o); }
     vis.push({ kind: "player" });
     const ry = (o) => { if (o.kind === "player") return p.py + 31; if (o.floor || o.kind === "door-mat" || o.kind === "marker") return -1e9; if (o.kind === "npc" || o.kind === "animal") return (o.fy + ((o.y - o.fy) * (o.t || 0))) * TS + 31; if (o.kind === "building") return (o.y + o.h) * TS - 2; return o.y * TS + 30; };
     vis.sort((a, b) => ry(a) - ry(b));
@@ -399,6 +415,7 @@ export class Engine {
     const sun = (this.clock - 0.5) * 2; // -1..1
     const near = this.nearInteract();
     for (const o of vis) this.drawObj(g, o, t, night, sun, near);
+    this.living.drawWorld(g, t, vis);
     // particles
     for (const q of this.particles) {
       if (q.t === "dust") { g.fillStyle = `rgba(200,180,140,${q.life})`; g.beginPath(); g.arc(q.x, q.y, 3 + (0.5 - q.life) * 8, 0, 7); g.fill(); }
@@ -408,7 +425,7 @@ export class Engine {
       else if (q.t === "smoke") { g.fillStyle = `rgba(220,220,220,${0.25 * q.life / 3})`; g.beginPath(); g.arc(q.x, q.y, 5 + (3 - q.life) * 4, 0, 7); g.fill(); }
       else if (q.t === "fish") { const k = 1 - q.life / q.max; g.fillStyle = "#e8a04a"; g.fillRect(q.x + k * 20, q.y - Math.sin(k * Math.PI) * 20, 8, 4); g.strokeStyle = "rgba(255,255,255,0.6)"; g.beginPath(); g.ellipse(q.x + 10, q.y + 4, 8 * k + 2, 3, 0, 0, 7); g.stroke(); }
     }
-    if (s.outdoor) {
+    if (s.outdoor && !low) {
       // birds
       for (const b of this.birds) { if (b.x < cx - 20 || b.x > cx + v.w + 20) continue; g.fillStyle = "#4a3a2a"; if (b.fly) { const w = Math.sin(t * 20) * 3; g.fillRect(b.x - 4, b.y + w, 4, 1); g.fillRect(b.x + 1, b.y - w, 4, 1); g.fillRect(b.x - 1, b.y, 2, 2); } else { g.fillRect(b.x, b.y, 4, 3); g.fillStyle = "#e8a04a"; g.fillRect(b.x + 4, b.y + 1, 1, 1); } }
       // butterflies by day
@@ -420,14 +437,15 @@ export class Engine {
     }
     // lighting
     g.setTransform(1, 0, 0, 1, 0, 0);
-    if (night > 0.02) this.drawDarkness(g, night, cx, cy, vis, t);
+    if (night > 0.02 && !low) this.drawDarkness(g, night, cx, cy, vis, t);
     if (!low && !rm && night > 0.3 && s.outdoor) { g.setTransform(z, 0, 0, z, Math.round(-cx * z), Math.round(-cy * z)); for (const f of this.fireflies) { const fx = f.x + Math.sin(t * 0.5 + f.p) * 30, fy = f.y + Math.cos(t * 0.4 + f.p) * 20; if (fx < cx || fx > cx + v.w || fy < cy || fy > cy + v.h) continue; g.fillStyle = `rgba(230,255,120,${0.5 + 0.5 * Math.sin(t * 3 + f.p)})`; g.fillRect(fx, fy, 2, 2); } g.setTransform(1, 0, 0, 1, 0, 0); }
     if (s.underwater) { g.fillStyle = "rgba(20,90,160,0.28)"; g.fillRect(0, 0, this.canvas.width, this.canvas.height); g.fillStyle = "rgba(200,240,255,0.06)"; for (let i = 0; i < 5; i++) { const x = ((i * 280 + t * 15) % (this.canvas.width + 200)) - 100; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 60, 0); g.lineTo(x + 200, this.canvas.height); g.lineTo(x + 100, this.canvas.height); g.fill(); } }
-    if (!low && !rm && store.get().settings.rain && s.outdoor) { g.strokeStyle = "rgba(180,200,255,0.35)"; g.lineWidth = 1; for (let i = 0; i < 90; i++) { const x = (hash(i, 1) * this.canvas.width + t * 90) % this.canvas.width, y = (hash(1, i) * this.canvas.height + t * 600) % this.canvas.height; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 3, y + 12); g.stroke(); } g.fillStyle = "rgba(30,40,70,0.15)"; g.fillRect(0, 0, this.canvas.width, this.canvas.height); }
+    this.living.drawScreen(g, t);
     if (this.fade > 0) { g.fillStyle = `rgba(0,0,0,${this.fade})`; g.fillRect(0, 0, this.canvas.width, this.canvas.height); }
   }
-  nearInteract() { const p = this.player; const [dx, dy] = DIRS[p.dir]; const fx = p.x + dx, fy = p.y + dy; for (const o of this.scene.objects) if (o.kind === "npc" && o.x === fx && o.y === fy) return o; return this.scene.inter.get(fx + "," + fy) || null; }
+  nearInteract() { const p = this.player; const [dx, dy] = DIRS[p.dir]; const fx = p.x + dx, fy = p.y + dy; for (const o of this.scene.objects) if (o.kind === "npc" && !o.hidden && o.x === fx && o.y === fy) return o; return this.scene.inter.get(fx + "," + fy) || null; }
   drawObj(g, o, t, night, sun, near) {
+    if (drawLiving(g, o, t, night, this.living.rain, store.get().settings.lowGraphics)) { if (near === o) this.bubble(g, o.x*TS+16, o.y*TS-20, t); return; }
     const p = this.player;
     if (o.kind === "player") {
       const mode = p.mode === "walk" && this.running() && p.moving ? "run" : p.mode;
@@ -445,7 +463,7 @@ export class Engine {
       const im = sprites[o.img]; if (!im?.width) return; const w = im.width * o.s, h = im.height * o.s;
       const sway = Math.sin(t * 1.2 + o.x) * 0.6;
       g.fillStyle = `rgba(0,0,0,${0.22 * (1 - night * 0.6)})`; g.beginPath(); g.ellipse(X + 16 + sun * 14, Y + 26, w * 0.32, w * 0.12, 0, 0, 7); g.fill();
-      g.save(); g.translate(X + 16 + sway, Y + 30); if (o.flip) g.scale(-1, 1); g.drawImage(im, -w / 2, -h * 0.94, w, h); g.restore();
+      g.save(); g.translate(X + 16 + sway, Y + 30); if (o.flip) g.scale(-1, 1); if(store.get().settings.lowGraphics)g.drawImage(im,-w/2,-h*.94,w,h);else g.drawImage(im,0,im.height*.58,im.width,im.height*.42,-w/2,-h*.94+h*.58,w,h*.42); g.restore();
       return;
     }
     if (o.kind === "building") {

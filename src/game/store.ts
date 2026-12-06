@@ -20,13 +20,15 @@ const initial = {
   banner: "",
   player: { name: "Traveler", gender: "boy" as "boy" | "girl", outfit: defaultOutfit("boy") },
   hud: { mode: "walk", oxygen: 1, underwater: false, bike: false, canBike: false, prompt: "" },
-  settings: { master: 0.8, music: 0.5, sfx: 0.8, voice: 0.7, ambience: 0.6, muted: false, textSpeed: 2, reducedMotion: false, highContrast: false, rain: false, spokenVoice: false, showControls: true, lowGraphics: false },
+  settings: { master: 0.8, music: 0.5, sfx: 0.8, voice: 0.7, ambience: 0.6, muted: false, textSpeed: 2, reducedMotion: false, highContrast: false, rain: false, spokenVoice: false, showControls: true, lowGraphics: false, weather: "auto", season: "auto", chayaTalk: "full", pet: "none", pathHints: false },
   stats: { zones: 0, zonesTotal: 0, houses: 0, housesTotal: 0, offices: 0, officesTotal: 0, collectibles: 0, collectiblesTotal: 0, friends: 0, friendsTotal: 0, achievements: [] as string[] },
   repos: [] as any[],
   transition: 0,
   worldTime: { label: "--:--:-- IST", phase: "Day" },
   debug: { enabled: false, fps: 60, memory: "—", tools: false },
   lowGraphicsPrompt: false,
+  living: { weather: "clear", season: "none", sitting: false, teaVisits: 0, rumours: 0, flowers: [], fish: [], scores: {}, cosmetics: [], race: null },
+  photoMode: false,
 };
 export type State = typeof initial;
 let state: State = initial;

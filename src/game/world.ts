@@ -3,9 +3,11 @@
 import { T, hash } from "./art";
 import * as P from "./data/portfolio";
 import { defaultOutfit, store } from "./store";
+import { installLandmarks } from "./landmarks";
 
 export const W = 120, H = 90;
 export const ZONES = [
+  { id: "chaya", name: "Chaya Kada", rect: [51, 48, 12, 7], music: "village", amb: "village", entry: [56, 52] },
   { id: "river", name: "River", rect: [102, 22, 5, 50], music: "river", amb: "river", entry: [101, 30] },
   { id: "mountain", name: "Mountain", rect: [88, 0, 32, 24], music: "mountain", amb: "mountain", entry: [96, 23] },
   { id: "start", name: "Start Village", rect: [50, 36, 22, 20], music: "village", amb: "village", entry: [57, 45] },
@@ -246,6 +248,8 @@ export function buildOverworld(E) {
   prop(s, 44, 57, "sign", { glow: true, interact: () => E.say({ speaker: "South Gate", pages: ["Friends' Village is through the hedge gate below.", "The east path leads to Memory Lane; the north road returns to Campus Quarter."] }) });
   prop(s, 98, 32, "sign", { glow: true, interact: () => E.say({ speaker: "Mountain Pass", pages: ["North: Tea Hills and the mountain climbing route.", "South: Code Colony. Follow the fenced roads to reach each district."] }) });
 
+  installLandmarks(s, E, addObj, lookFor);
+
   // collectibles: tech stack scattered around
   const spots = [[56, 10], [80, 14], [20, 20], [44, 6], [112, 30], [110, 55], [94, 15], [16, 75], [40, 84], [66, 82], [24, 41], [86, 44]];
   P.techStack.forEach((t, i) => { const [x, y] = findFree(s, spots[i][0], spots[i][1]); reserve(s, x, y, 1, 1); addObj(s, { kind: "item", x, y, id: "tech-" + i, label: t, color: ["#f7df1e", "#61dafb", "#ffffff", "#e34c26", "#3ecf8e", "#336791", "#3776ab", "#a8b9cc", "#1793d1", "#f05032", "#000000", "#a259ff"][i] }); });
@@ -296,7 +300,12 @@ export function buildInterior(E, kind, data) {
   rect(s, cx, 4, 1, 6, T.CARPET);
   const say = (sp, pt, pages, extra = {}) => E.say({ speaker: sp, portrait: pt, pages, ...extra });
   const look = (i) => lookFor(i);
-  if (kind === "home") {
+  if (kind === "cave" || kind === "ruin") {
+    s.name = kind === 'cave' ? 'Behind the Waterfall' : 'Old Stone Ruin';
+    rect(s,0,0,w,2,T.UWROCK);
+    prop(s,7,3,kind === 'cave' ? 'chest' : 'terminal',{interact:()=>E.modal('activity',{kind:kind==='cave'?'cave':'blocks'})});
+    sprite(s,3,5,'rock_small',1,true); sprite(s,11,6,'rock_med',1,true);
+  } else if (kind === "home") {
     prop(s, 2, 2, "wardrobe", { interact: () => E.modal("wardrobe"), label: "Wardrobe" });
     prop(s, 4, 2, "mirror", { interact: () => say("Mirror", null, [`Looking good, {name}!`, "Fun fact: " + P.profile.funFact]) });
     prop(s, 6, 1, "window", { solid: false, window: true, interTiles: [[6, 2]], interact: () => say("Window", null, [E.timeText()]) });

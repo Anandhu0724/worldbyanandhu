@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 const DIRS = ["up", "down", "left", "right"];
 function DPad() {
   const cur = useRef<string | null>(null); const pid = useRef<number | null>(null);
-  const paused = useStore((s) => !!s.modal || !!s.dialogue || s.lowGraphicsPrompt);
+  const paused = useStore((s) => !!s.modal || !!s.dialogue || s.photoMode || s.living.sitting || s.living.intro > 0 || s.lowGraphicsPrompt);
   const setDir = (d) => { if (cur.current === d) return; if (cur.current) virtualRelease(cur.current); cur.current = d; if (d) virtualPress(d); };
   const reset = () => { pid.current = null; setDir(null); };
   useEffect(() => { if (paused) reset(); }, [paused]);
@@ -36,7 +36,7 @@ function DPad() {
 function Btn({ k, label, className = "", onTap }: any) {
   const pid = useRef<number | null>(null);
   const reset = () => { pid.current = null; if (k) virtualRelease(k); };
-  const paused = useStore((s) => !!s.modal || !!s.dialogue || s.lowGraphicsPrompt);
+  const paused = useStore((s) => !!s.modal || !!s.dialogue || s.photoMode || s.living.sitting || s.living.intro > 0 || s.lowGraphicsPrompt);
   useEffect(() => { if (paused) reset(); }, [paused]);
   useEffect(() => {
     const hide = () => { if (document.hidden) reset(); };
@@ -44,7 +44,7 @@ function Btn({ k, label, className = "", onTap }: any) {
     return () => { reset(); window.removeEventListener("blur", reset); document.removeEventListener("visibilitychange", hide); };
   }, [k]);
   return <Button variant="ghost" aria-label={label} className={"grid touch-none select-none place-items-center rounded-full border-2 border-panel-foreground/50 p-0 font-pixel text-panel-foreground shadow-lg active:scale-95 " + className}
-    onPointerDown={(e) => { e.preventDefault(); if (pid.current !== null) return; audio.init(); pid.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); if (onTap) return onTap(); const s = store.get(); if (k === "a" && s.dialogue && !s.modal) { window.dispatchEvent(new Event("game-a")); return; } if (k === "b" && s.modal) { guardInput(); store.set({ modal: null }); engineRef.current?.canvas.focus(); return; } if (k === "b" && s.dialogue) { window.dispatchEvent(new Event("game-b")); return; } if (!paused) virtualPress(k); }}
+    onPointerDown={(e) => { e.preventDefault(); if (pid.current !== null) return; audio.init(); pid.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); if (onTap) return onTap(); const s = store.get(); if (s.living.sitting && !s.modal) { if(k==='a')engineRef.current?.living.cycleSeat(); if(k==='b')engineRef.current?.living.stand(); return; } if (k === "a" && s.dialogue && !s.modal) { window.dispatchEvent(new Event("game-a")); return; } if (k === "b" && s.modal) { guardInput(); store.set({ modal: null }); engineRef.current?.canvas.focus(); return; } if (k === "b" && s.dialogue) { window.dispatchEvent(new Event("game-b")); return; } if (!paused) virtualPress(k); }}
     onPointerUp={(e) => { if (pid.current === e.pointerId) reset(); }} onPointerCancel={(e) => { if (pid.current === e.pointerId) reset(); }} onLostPointerCapture={reset}>{label}</Button>;
 }
 export function TouchControls({ docked }: { docked: boolean }) {

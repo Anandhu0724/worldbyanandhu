@@ -12,7 +12,7 @@ export const input = {
   },
   order: [] as string[],
 };
-const KEYMAP = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", KeyE: "a", Enter: "a", Space: "a", ShiftLeft: "b", ShiftRight: "b", KeyB: "b", KeyC: "c", Escape: "menu", KeyM: "map" };
+const KEYMAP = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", KeyE: "a", Enter: "a", Space: "a", ShiftLeft: "b", ShiftRight: "b", KeyB: "b", KeyC: "c", Escape: "menu", KeyM: "map", KeyQ: "quest", KeyP: "photo" };
 function track(k) { if (["up", "down", "left", "right"].includes(k)) { input.order = [k, ...input.order.filter((x) => x !== k)]; } }
 let guardUntil = 0;
 export function guardInput(ms = 200) { guardUntil = performance.now() + ms; input.pressed.clear(); input.held.clear(); input.order = []; }

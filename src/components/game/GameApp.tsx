@@ -15,6 +15,9 @@ import { CharPreview } from "./CharPreview";
 import { Button } from "@/components/ui/button";
 import { Map as MapIcon, MoreHorizontal, Volume2, VolumeX, UserRound, ExternalLink } from "lucide-react";
 import { WorldOverlay } from "./WorldOverlay";
+import { LivingOverlay } from "./Enhancements";
+import { TitleAtmosphere } from "./TitleAtmosphere";
+import { mergeWorldSettings } from "@/game/enhancementRules";
 
 const useMedia = (q) => { const [m, setM] = useState(false); useEffect(() => { const mq = matchMedia(q); setM(mq.matches); const f = () => setM(mq.matches); mq.addEventListener("change", f); return () => mq.removeEventListener("change", f); }, [q]); return m; };
 
@@ -28,7 +31,7 @@ export default function GameApp() {
     window.addEventListener("pointerdown", unlock); window.addEventListener("keydown", unlock);
     loadSprites((p) => store.set({ loadProgress: p })).then(() => {
       let saved = Engine.hasSave();
-      try { const d = JSON.parse(localStorage.getItem("anandhus-world-save-v1") || "null"); if (d?.settings) store.set({ settings: { ...store.get().settings, ...d.settings } }); } catch {}
+      try { const d = JSON.parse(localStorage.getItem("anandhus-world-save-v1") || "null"); if (d?.settings) store.set({ settings: mergeWorldSettings(store.get().settings,d.settings) }); } catch {}
       store.set({ screen: "title", hasSave: saved });
     });
     return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); };
@@ -54,6 +57,7 @@ function Title({ onStart }) {
   return (
     <div className="relative flex h-full flex-col items-center justify-center gap-8 overflow-hidden p-6">
       <img src={titleBg.url} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover [image-rendering:pixelated]" /><div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,oklch(0.15_0.05_250/0.55),oklch(0.12_0.04_250/0.75))]" />
+      <TitleAtmosphere />
       <div className="relative text-center">
         <p className="mb-4 font-pixel text-[10px] text-accent">A PORTFOLIO ADVENTURE</p>
         <h1 className="font-pixel text-3xl leading-tight text-secondary drop-shadow-[4px_4px_0_var(--color-primary)] sm:text-5xl">ANANDHU'S<br />WORLD</h1>
@@ -96,6 +100,7 @@ function GameScreen({ fromSave }) {
   const touch = useMedia("(pointer: coarse)");
   const portrait = useMedia("(orientation: portrait)");
   const showControls = useStore((s) => s.settings.showControls);
+  const photoMode = useStore((s) => s.photoMode);
   const [tip, setTip] = useState(false);
   const [deskCtl, setDeskCtl] = useState(false);
   useEffect(() => {
@@ -117,16 +122,17 @@ function GameScreen({ fromSave }) {
     <div className="flex h-full flex-col">
       <div ref={wrap} className="relative min-h-0 flex-1 select-none">
         <canvas ref={cvs} tabIndex={0} aria-label="Anandhu's World game" className="game-canvas absolute inset-0 h-full w-full" />
-        <Hud />
+        {!photoMode && <Hud />}
         <Dialogue />
         <Modals />
-        <WorldOverlay />
-        {touch && showControls && !docked && <TouchControls docked={false} />}
-        <button onClick={() => (touch ? store.set((s) => ({ settings: { ...s.settings, showControls: !s.settings.showControls } })) : setDeskCtl((v) => !v))} className="pointer-events-auto absolute left-2 top-[8rem] z-20 pixel-btn sm:top-[4.25rem] bg-panel px-2 py-0.5 text-xs text-panel-foreground sm:left-3">🎮 {(touch ? showControls : deskCtl) ? "Hide" : "Show"} controls</button>
-        {!touch && deskCtl && <TouchControls docked={false} />}
+        {!photoMode && <WorldOverlay />}
+        <LivingOverlay />
+        {!photoMode && touch && showControls && !docked && <TouchControls docked={false} />}
+        {!photoMode && <button onClick={() => (touch ? store.set((s) => ({ settings: { ...s.settings, showControls: !s.settings.showControls } })) : setDeskCtl((v) => !v))} className="pointer-events-auto absolute left-2 top-[8rem] z-20 pixel-btn sm:top-[4.25rem] bg-panel px-2 py-0.5 text-xs text-panel-foreground sm:left-3">🎮 {(touch ? showControls : deskCtl) ? "Hide" : "Show"} controls</button>}
+        {!photoMode && !touch && deskCtl && <TouchControls docked={false} />}
         {tip && <button onClick={() => { setTip(false); try { document.documentElement.requestFullscreen?.().catch(() => {}); screen.orientation?.lock?.("landscape").catch(() => {}); } catch {} }} className="absolute inset-x-4 top-24 z-50 pixel-box bg-card p-3 text-center text-base text-card-foreground">📱 Landscape gives you a bigger view. Rotate your phone for the best experience.<span className="block text-sm text-muted-foreground">Tap to dismiss</span></button>}
       </div>
-      {docked && <div className="h-[34vh] min-h-48 shrink-0 border-t-4 border-border bg-[oklch(0.2_0.04_270)]"><TouchControls docked /></div>}
+      {docked && !photoMode && <div className="h-[34vh] min-h-48 shrink-0 border-t-4 border-border bg-panel"><TouchControls docked /></div>}
     </div>
   );
 }

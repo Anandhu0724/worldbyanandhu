@@ -1,5 +1,14 @@
 # World update report
 
+## December 6 enhancement pass
+- Added original code-drawn Chaya Kada scenery, eight regulars, daily tea/work/home routes, distance-limited fictional ASCII banter, saved Full/Light/Tech-only filters, three-distinct-visit rewards, drinks/snacks, radio stations, local notes and a fictional newspaper with a playable crossword. Owner Dev News remains an explicit placeholder.
+- Added smoothly changing/lockable synthetic weather, IST-month seasonal decorations, bounded wildlife, a cat/dog companion, overhead fading canopies, simple water reflections, underwater caustics, distant hills and Kerala-style landmark scenery. Existing uploaded art and five-option navigation remain intact.
+- Added placed typing, project-memory and cipher challenges, a dock fishing game, real cave/ruin interiors with small puzzles, field collections, saved personal bests/cosmetic rewards and bike/river checkpoint trials. Race checkpoints require the appropriate movement mode; fast travel ends a trial.
+- Added frozen photo mode with pan, pixel-frame preview and PNG download; camera look-ahead/zoom, a skippable first-adventure flight, animated title birds, extra journal goals, path markers and a player-location map ping.
+- Verification: 33 tests passed. Mobile checks at 360×640 completed tea orders/rewards, ten rumours, crossword, typing/memory/cipher challenges, ruin/cave entry and rewards, local-note readback, five fishing catches and a real photo download. Landscape 800×360 and desktop 1366×768 rendered correctly. All region map destinations rendered without a canvas exception. A separate browser context loaded a legacy Rain save and migrated its preference correctly.
+- Warm-cache render samples in sandbox Chromium averaged about 0.24 ms in the forest and 0.17 ms at Chaya Kada; these are rendering samples, not a guarantee of frame rate on physical phones. Low Graphics suppresses overhead/wildlife/reflection/weather/light effects. Weather plus queued particles share an explicit effect budget, and tea effects are fixed small loops.
+- Simplifications: weather is simulated, not live meteorology; automatic Onam decoration uses an August–September season, not a calculated festival calendar. Wildlife and scenery use simple pixel silhouettes, reflections are limited to shore trees, and routines are for the tea regulars rather than every portfolio NPC. Full physical-device benchmarking, advanced hair/cloth wind, complete shadow/bridge occlusion and iris/swirl transitions remain outside this lightweight pass. All current scene transitions still use the reliable existing fades.
+
 ## Added and changed
 - Replaced hidden grass collisions with visible mountain barriers; protected Summit Star from tree placement. Graph tests verify every zone, house approach, landmark and collectible.
 - Added denser CraftPix trees, layered woodland and clear loop trails. Forest now labels correctly rather than overlapping the River zone.
