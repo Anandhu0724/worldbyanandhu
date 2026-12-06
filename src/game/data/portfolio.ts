@@ -184,13 +184,13 @@ export const activityWords = techStack.filter(word => !word.includes('/')).conca
 // Fictional shared village accommodation, not a claim about any friend's real home.
 export const restingMansion = {
   name: 'Resting Mansion',
-  welcome: ['Welcome, {name}. There is room for everyone here.', 'The lounge, guest beds, dining room and private bathroom are open to every traveller.'],
+  welcome: ['Welcome, {name}. There is room for everyone here.', 'The lounge, guest beds and dining area are shared. The toilet and shower each have their own private room.'],
   meals: ['Vegetarian meal', 'Rice & curry', 'Fruit bowl'],
   activities: {
-    rest: { label: 'Rest in the lounge', active: 'Taking a quiet break…', done: 'Rested and ready to explore.', seconds: 4 },
-    sleep: { label: 'Sleep in a guest bed', active: 'A peaceful nap…', done: 'You wake up refreshed.', seconds: 6 },
-    eat: { label: 'Eat a meal', active: 'Enjoying your meal…', done: 'A warm meal, shared in good company.', seconds: 4 },
-    toilet: { label: 'Use the toilet', active: 'Bathroom occupied · Privacy door closed', done: 'Finished. Hands washed, bathroom ready for the next guest.', seconds: 3 },
-    shower: { label: 'Take a shower', active: 'Freshening up · Privacy door closed', done: 'Freshened up and ready to go.', seconds: 4 },
+    rest: { label: 'Rest in the lounge', active: 'Taking a quiet break…', done: 'Rested and ready to explore.', seconds: 8, stages: ['Settling into the armchair…', 'Sitting back and relaxing…', 'Stretching before getting up…'] },
+    sleep: { label: 'Sleep in a guest bed', active: 'A peaceful nap…', done: 'You wake up refreshed.', seconds: 12, stages: ['Getting comfortable in the guest bed…', 'Sleeping peacefully…', 'Waking up and stretching…'] },
+    eat: { label: 'Eat a meal', active: 'Enjoying your meal…', done: 'A warm meal, shared in good company.', seconds: 9, stages: ['Washing hands and serving your plate…', 'Sitting down to enjoy your meal…', 'Clearing the plate and washing up…'] },
+    toilet: { label: 'Use the toilet', active: 'Toilet occupied · Privacy door closed', done: 'Finished. Hands washed, toilet ready for the next guest.', seconds: 8, stages: ['Closing and locking the toilet door…', 'Using the toilet in private…', 'Flushing and washing hands…'] },
+    shower: { label: 'Take a shower', active: 'Freshening up · Privacy door closed', done: 'Freshened up and ready to go.', seconds: 10, stages: ['Closing the door and turning on warm water…', 'Washing and rinsing…', 'Turning off the water and drying with a towel…'] },
   },
 };

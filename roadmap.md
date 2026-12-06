@@ -1,4 +1,8 @@
 # Current tasks
+- [x] Save all pending project changes for Lovable’s sync to the connected GitHub repository.
+- [x] Remove the friends’ thanks list from Credits, leaving Anandhu as the sole creator credit.
+- [x] Make mansion activities physical, staged and cancellable; give only toilet and shower private rooms.
+- [x] Test all five activities, privacy, cancellation and saved results on desktop and mobile.
 - [x] Restore Friends Village's standard ground rendering.
 - [x] Replace Rebeen's house with a shared mansion containing lounge, bedrooms, dining and bathroom activities.
 - [x] Verify mansion facilities, guest routines, saved activities and desktop/mobile access.

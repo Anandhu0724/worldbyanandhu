@@ -13,7 +13,7 @@ import { drawLiving } from "./livingArt";
 import { LIMITS, mergeWorldSettings } from "./enhancementRules";
 import { diveAllowed, objectVisible, roamingAllowed } from './worldRules';
 import { busPosition } from './townTraffic';
-import { mansionGuestActivity, residentBlocksPlayer } from './mansionRules';
+import { mansionGuestActivity, mansionPrivateRoom, residentBlocksPlayer } from './mansionRules';
 import { routeFor } from './routines';
 import { INK } from './livingArt';
 import { drawStreetAnimal } from './streetAnimals';
@@ -33,6 +33,7 @@ export class Engine {
   particles = []; chunks = new Map(); raf = 0; last = 0; acc = 0; shake = 0; zone: any = null; oxygen = 1; currentT = 0;
   konami = []; birds = []; fireflies = []; clouds = []; fish = []; minimapBase = null; footprints = [];
   metricsFrames = 0; metricsSeconds = 0; slowSeconds = 0; promptedGraphics = false; lastClockSecond = -1; collision = true;
+  mansionStay = null;
 
   constructor(canvas) {
     this.canvas = canvas; this.ctx = canvas.getContext("2d");
@@ -135,6 +136,11 @@ export class Engine {
     if (this.scene.underwater) { this.oxygen = Math.max(0, this.oxygen - dt / 150); if (Math.random() < dt * 1.5) { this.particles.push({ t: "bubble", x: this.player.px + 16, y: this.player.py + 6, vy: -30, life: 2 }); audio.play("bubble"); } if (Math.random() < dt / 4) audio.play("breath"); if (this.oxygen <= 0 && !this.o2warn) { this.o2warn = true; this.say({ speaker: "Oxygen", pages: ["Your tank is running low! Let's head back up."], choices: [{ label: "Surface now", action: () => this.surface() }, { label: "Stay a bit (refill)", action: () => { this.oxygen = 0.5; this.o2warn = false; } }] }); } }
     else this.oxygen = Math.min(1, this.oxygen + dt / 3);
     if (Math.floor(this.time * 10) % 3 === 0) store.set((s) => (Math.abs(s.hud.oxygen - this.oxygen) > 0.01 ? { hud: { ...s.hud, oxygen: this.oxygen } } : {}));
+    if (this.mansionStay && this.player.moving) {
+      const p=this.player;p.t=Math.min(1,p.t+dt*4.2);p.anim+=dt*12;
+      p.px=(p.fromX+(p.x-p.fromX)*p.t)*TS;p.py=(p.fromY+(p.y-p.fromY)*p.t)*TS;
+      if(p.t===1)p.moving=false;
+    }
     if (this.paused()) { input.pressed.clear(); return; }
     // global keys
     if (input.take("menu")) { audio.play("menu"); store.set({ modal: { type: "menu" } }); return; }
@@ -168,7 +174,14 @@ export class Engine {
   speed() { const p = this.player; if (p.mode === "surf") return tileAt(this.scene, p.x, p.y) === T.RIVER || tileAt(this.scene, p.fromX, p.fromY) === T.RIVER ? SPEED.river : SPEED.surf; if (p.mode === "climb") return SPEED.climb; if (p.mode === "scuba") return SPEED.scuba; if (p.mode === "bike") return SPEED.bike; const boost = this.flags.teaBoostUntil > Date.now() ? 1.25 : 1; if (input.held.has("b") && this.flags.shoes) return SPEED.run * boost; return SPEED.walk * boost; }
   running() { return this.player.mode === "walk" && input.held.has("b") && this.flags.shoes; }
 
-  blocked(x, y) { const s = this.scene; if (s.solid.has(x + "," + y)) return true; for (const o of s.objects) if (residentBlocksPlayer(o) && o.x === x && o.y === y) return true; return false; }
+  blocked(x, y) {
+    const s = this.scene;
+    const room = s.id === 'in-mansion' ? mansionPrivateRoom(x,y) : null;
+    if (room && mansionPrivateRoom(this.player.x,this.player.y) !== room && s.objects.some(o=>o.kind==='npc'&&mansionPrivateRoom(o.x,o.y)===room)) return true;
+    if (s.solid.has(x + "," + y)) return true;
+    for (const o of s.objects) if (residentBlocksPlayer(o) && o.x === x && o.y === y) return true;
+    return false;
+  }
   tryMove(d, current = false) {
     const p = this.player, s = this.scene; const [dx, dy] = DIRS[d]; const nx = p.x + dx, ny = p.y + dy;
     const t = tileAt(s, nx, ny), here = tileAt(s, p.x, p.y);
@@ -347,8 +360,11 @@ export class Engine {
       if (o.mansionGuest !== undefined) {
         const routine = mansionGuestActivity(this.time,o.mansionGuest);
         o.stayAction = routine.action;
-        if (o.talking || this.paused()) continue;
+        o.stayReady = o.x===routine.target[0] && o.y===routine.target[1];
+        if (o.talking || this.paused() && store.get().modal?.type !== 'mansion') continue;
         const next = routeFor(this.scene,[o.x,o.y],routine.target)[0];
+        const room = next ? mansionPrivateRoom(next[0],next[1]) : null;
+        if (room && (this.mansionStay?.action === room || mansionPrivateRoom(this.player.x,this.player.y) === room || this.scene.objects.some(q=>q!==o&&q.kind==='npc'&&mansionPrivateRoom(q.x,q.y)===room))) continue;
         if (!next || this.player.x===next[0]&&this.player.y===next[1] || this.scene.objects.some(q=>q!==o&&q.kind==='npc'&&q.x===next[0]&&q.y===next[1])) continue;
         o.dir = next[1]>o.y?0:next[0]<o.x?1:next[0]>o.x?2:3;
         o.fx=o.x;o.fy=o.y;o.x=next[0];o.y=next[1];o.t=0;o.moving=true;continue;
@@ -439,6 +455,14 @@ export class Engine {
     const sun = (this.clock - 0.5) * 2; // -1..1
     const near = this.nearInteract();
     for (const o of vis) this.drawObj(g, o, t, night, sun, near);
+    if (s.id === 'in-mansion') {
+      for (const [room,x] of [['toilet',13],['shower',17]]) {
+        const occupied = this.mansionStay?.action === room && !this.mansionStay.path.length && !p.moving || s.objects.some(o=>o.kind==='npc'&&mansionPrivateRoom(o.x,o.y)===room);
+        if (!occupied) continue;
+        g.fillStyle=INK.dark;g.fillRect(x*TS,9*TS,3*TS,3*TS);
+        g.fillStyle=INK.paper;g.font='9px monospace';g.textAlign='center';g.fillText('PRIVATE',(x+1.5)*TS,10*TS);g.fillText('Occupied',(x+1.5)*TS,10*TS+14);g.textAlign='left';
+      }
+    }
     this.living.drawWorld(g, t, vis);
     // particles
     for (const q of this.particles) {
@@ -472,6 +496,18 @@ export class Engine {
     if (drawLiving(g, o, t, night, this.living.rain, store.get().settings.lowGraphics)) { if (near === o) this.bubble(g, o.x*TS+16, o.y*TS-20, t); return; }
     const p = this.player;
     if (o.kind === "player") {
+      const stay = this.mansionStay;
+      if (stay && !stay.path.length && !p.moving && this.scene.id === 'in-mansion') {
+        if (stay.action === 'sleep') {
+          g.drawImage(playerSprite(store.get().player,0,0,'walk'),p.px+4,p.py-54,24,34);
+          g.fillStyle=INK.teal;g.fillRect(p.px+4,p.py-31,24,18);
+          g.fillStyle=INK.paper;g.font='10px monospace';g.fillText('Zzz',p.px+30,p.py-42);return;
+        }
+        if (stay.action === 'rest' || stay.action === 'eat') {
+          g.drawImage(playerSprite(store.get().player,0,0,'walk'),p.px-4,p.py-30,40,44);
+          if(stay.action==='eat'){g.fillStyle=INK.paper;g.beginPath();g.ellipse(p.px+16,p.py+15,10,4,0,0,7);g.fill();g.fillStyle=INK.green;g.fillRect(p.px+12,p.py+10,8,4);}return;
+        }
+      }
       const mode = p.mode === "walk" && this.running() && p.moving ? "run" : p.mode;
       const frame = p.moving || mode === "scuba" ? Math.floor(p.anim) % 4 : 0;
       const look = store.get().player;
@@ -483,6 +519,11 @@ export class Engine {
       return;
     }
     const X = o.x * TS, Y = o.y * TS;
+    if (o.kind === 'mansion-door') {
+      const occupied = this.mansionStay?.action === o.action || this.scene.objects.some(q=>q.kind==='npc'&&mansionPrivateRoom(q.x,q.y)===o.action);
+      g.fillStyle=occupied?INK.dark:INK.wood;g.fillRect(X+2,Y+2,28,28);g.fillStyle=INK.paper;g.font='8px monospace';g.textAlign='center';g.fillText(occupied?'Locked':'Door',X+16,Y+18);g.textAlign='left';
+      if(near===o)this.bubble(g,X+16,Y-10,t);return;
+    }
     if (o.kind === 'mansion-fixture') {
       g.fillStyle=INK.dark;g.fillRect(X+3,Y-18,27,48);g.fillStyle=INK.paper;
       if(o.action==='toilet'){g.fillRect(X+6,Y-15,21,17);g.beginPath();g.ellipse(X+16,Y+14,11,14,0,0,7);g.fill();g.fillStyle=INK.teal;g.beginPath();g.ellipse(X+16,Y+11,7,8,0,0,7);g.fill();}
@@ -521,7 +562,7 @@ export class Engine {
       if (o.kind === "animal") { drawStreetAnimal(g,o.street || 'dog',x,y,t,o.moving,o.dir); return; }
       const mode = o.scuba ? "scuba" : "walk";
       g.drawImage(charSprite(o.look, o.dir, o.moving ? o.frame : 0, mode), x - 4, y - 22 + (o.scuba ? Math.sin(t * 2) * 2 : 0));
-      if (o.mansionGuest !== undefined && !o.moving) {g.fillStyle=INK.paper;g.font='9px monospace';g.fillText(o.stayAction==='sleep'?'Zzz':o.stayAction==='eat'?'Meal':o.stayAction==='shower'?'Freshen up':'Resting',x-4,y-28);}
+      if (o.mansionGuest !== undefined && !o.moving && o.stayReady) {g.fillStyle=INK.paper;g.font='9px monospace';g.fillText(o.stayAction==='sleep'?'Zzz':o.stayAction==='eat'?'Meal':o.stayAction==='shower'?'Freshen up':'Resting',x-4,y-28);}
       if (!o.moving && (o.blinkT % 4) < 0.12 && o.dir === 0) { g.fillStyle = o.look.outfit.skin; g.fillRect(x + 8, y - 10, 12, 4); }
       const dist = Math.abs(p.x - o.x) + Math.abs(p.y - o.y);
       if (dist <= 3) this.bubble(g, x + 16, y - 30, t, near !== o);

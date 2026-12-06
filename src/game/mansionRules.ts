@@ -1,6 +1,19 @@
 import { restingMansion } from './data/portfolio';
 
 export type MansionAction = keyof typeof restingMansion.activities;
+export const mansionSpots: Record<MansionAction, [number, number]> = {
+  rest: [4, 11], sleep: [2, 4], eat: [15, 5], toilet: [14, 10], shower: [18, 10],
+};
+export function mansionPrivateRoom(x: number, y: number): 'toilet' | 'shower' | null {
+  if (y < 9 || y > 12) return null;
+  if (x >= 13 && x <= 15) return 'toilet';
+  if (x >= 17 && x <= 19) return 'shower';
+  return null;
+}
+export function mansionStage(action: MansionAction, progress: number) {
+  const stages = restingMansion.activities[action].stages;
+  return stages[Math.min(stages.length - 1, Math.max(0, Math.floor(progress * stages.length)))] ?? stages[0];
+}
 export function residentBlocksPlayer(resident: {kind: string; hidden?: boolean; mansionGuest?: number}) {
   return resident.kind === 'npc' && !resident.hidden && resident.mansionGuest === undefined;
 }
@@ -16,7 +29,7 @@ export function mansionGuestActivity(seconds: number, index: number) {
   const actions: MansionAction[] = ['rest', 'eat', 'sleep', 'toilet', 'shower'];
   const action = actions[((Math.floor(seconds / 24) + index) % actions.length + actions.length) % actions.length] ?? 'rest';
   const places: Record<MansionAction, [number, number]> = {
-    rest: [4 + index % 3, 11], eat: [14 + index % 3, 5], sleep: [3 + index % 3 * 2, 5], toilet: [16, 11], shower: [17, 11],
+    rest: [2 + index % 4 * 2, 11], eat: [14 + index % 3, 5], sleep: [[2,5,7,9][index % 4] ?? 2, 4], toilet: [14, 10], shower: [18, 10],
   };
   return { action, target: places[action] };
 }

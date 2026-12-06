@@ -316,18 +316,21 @@ export function buildInterior(E, kind, data) {
   const look = (i) => lookFor(i);
   if (kind === 'mansion') {
     s.name = P.restingMansion.name;
-    // Four rooms around a two-tile open hall, with clear doorways.
+    // Shared open-plan lounge, beds and dining; only the two washrooms are enclosed.
     rect(s, 0, 2, 1, h-2, T.WALL); rect(s, w-1, 2, 1, h-2, T.WALL);
-    rect(s,8,2,1,11,T.WALL); rect(s,12,2,1,11,T.WALL);
-    rect(s, 1, 7, 8, 1, T.WALL); rect(s, 12, 7, 8, 1, T.WALL);
-    for (const y of [4,10]) { rect(s, 8,y,1,1,T.FLOOR); rect(s,12,y,1,1,T.FLOOR); }
+    rect(s,12,8,8,1,T.WALL); rect(s,12,8,1,5,T.WALL);
+    rect(s,16,8,1,5,T.WALL); rect(s,12,12,8,1,T.WALL);
+    for (const x of [14,18]) rect(s,x,12,1,1,T.FLOOR);
     rect(s,9,2,3,12,T.CARPET);
     const facility = (x,y,img,action,scale=1) => sprite(s,x,y,img,scale,true,{ mansionAction: action, label: P.restingMansion.activities[action].label, interact:()=>E.modal('mansion',{action}) });
-    for (const x of [2,5]) facility(x,3,'bed','sleep',1.1);
-    facility(4,10,'armchair','rest',1.2); facility(6,10,'armchair','rest',1.2);
+    for (const x of [2,5,7,9]) facility(x,3,'bed','sleep',1.1);
+    for (const x of [2,4,6,8]) facility(x,10,'armchair','rest',1.2);
     facility(15,4,'table_oval','eat',.8); facility(18,3,'shelf_food','eat',.7);
     sprite(s,3,12,'rug_blue',.5,false,{floor:true});
-    for (const [x,action] of [[15,'toilet'],[18,'shower']]) addObj(s,{kind:'mansion-fixture',x,y:10,action,label:P.restingMansion.activities[action].label,solidTiles:[[x,10]],interact:()=>E.modal('mansion',{action})});
+    for (const [x,action] of [[14,'toilet'],[18,'shower']]) {
+      addObj(s,{kind:'mansion-fixture',x,y:9,action,label:P.restingMansion.activities[action].label,solidTiles:[[x,9]],interact:()=>E.modal('mansion',{action})});
+      addObj(s,{kind:'mansion-door',x,y:12,action,label:action==='toilet'?'Private toilet':'Private shower',interact:()=>E.modal('mansion',{action})});
+    }
     prop(s,10,2,'board',{solid:false,interTiles:[[10,3]],interact:()=>E.modal('mansion'),label:P.restingMansion.name});
     P.friends.slice(0,4).forEach((f,i)=>npc(s,3+i*4,6,{name:f.name,portrait:f.portrait,mansionGuest:i,roam:0,lookIdx:i+2,talk:()=>E.say({speaker:f.name,portrait:f.portrait,pages:P.restingMansion.welcome,choices:[{label:'Take a break',action:()=>E.modal('mansion')},{label:'About you',action:()=>E.friendTalk(f)}]})}));
   } else if (kind === "chapel") {
