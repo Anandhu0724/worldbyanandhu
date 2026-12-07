@@ -31,6 +31,7 @@ export function drawLiving(g, o, t, night, rain = 0, low = false) {
     if(o.art==='church'){R(45,-80,5,20,INK.paper);R(38,-75,19,4,INK.paper);}if(o.art==='temple'){R(30,-76,36,13,INK.edge);R(44,-87,8,11,INK.roof);}
     g.fillStyle=INK.dark;g.font='bold 7px monospace';g.fillText(o.label||o.art,x+8,y-29);
   } else if(o.art==='market'){R(0,-24,64,12,INK.roof);R(2,-12,3,40,INK.wood);R(59,-12,3,40,INK.wood);R(0,10,64,19,INK.wood);for(let i=0;i<8;i++)R(6+i*6,3+(i%2)*2,5,7,i%2?INK.edge:INK.green);}
+  else if(o.art==='waste-bin'){R(5,-16,24,44,'#52656a');R(3,-19,28,5,'#25352e');R(8,-11,18,3,'#a6c5bd');R(8,0,3,18,'#364c50');R(16,0,3,18,'#364c50');R(23,0,3,18,'#364c50');if(o.cupCount){R(12,-5,10,7,INK.paper);R(14,-7,6,2,INK.edge);g.fillStyle=INK.paper;g.font='bold 7px monospace';g.fillText(String(Math.min(o.cupCount,99)),x+12,y-22);}}
   else if(o.art==='rubber'||o.art==='jackfruit'||o.art==='areca'){R(14,-34,5,66,INK.wood);R(9,10,12,5,INK.dark);g.fillStyle=INK.green;g.beginPath();g.ellipse(x+16,y-30,o.art==='areca'?20:30,20,0,0,7);g.fill();if(o.art==='jackfruit'){R(21,-10,8,14,INK.edge);}}
   else if(o.art==='boat'){R(0,16,80,12,INK.wood);R(5,28,70,3,INK.dark);R(12,-12,58,26,INK.paper);R(5,-20,72,10,INK.roof);R(20,-4,12,10,INK.teal);R(44,-4,16,10,INK.teal);}
   else if(o.art==='dam'){R(0,-34,128,65,INK.dark);for(let i=0;i<4;i++){R(i*32,-30,26,56,INK.paper);R(i*32+8,-20,10,40,INK.water);}R(-4,-40,136,6,INK.wood);}

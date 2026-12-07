@@ -3,6 +3,7 @@
 import { sprites } from "./sprites";
 export const TS = 32;
 export const T = { GRASS: 0, PATH: 1, ROAD: 2, WATER: 3, DEEP: 4, SAND: 5, CLIFF: 6, ROCK: 7, TEA: 8, RIVER: 9, FLOOR: 10, WALL: 11, DOCK: 12, FLOWER: 13, DARK: 14, BRIDGE: 15, SNOW: 16, CARPET: 17, UWSAND: 18, UWROCK: 19, STEPS: 20, VOID: 21, HEDGE: 22, FENCE: 23, MOUNTAIN: 24 };
+const floorPatterns = new WeakMap();
 
 function hash(x: number, y: number, s = 0) { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
 const px = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
@@ -85,7 +86,7 @@ export function drawTile(g, t, ox, oy, tx, ty, nb, depth = 0) {
       for (let i = 0; i < 4; i++) { px(g, ox + 3 + i * 8, oy, 2, 4, "#d2bd75"); px(g, ox + 3 + i * 8, oy + 28, 2, 4, "#d2bd75"); }
       break;
     }
-    case T.FLOOR: { const im = sprites.floor_wood; if (im?.width) g.drawImage(im, ox, oy, 32, 32); else px(g, ox, oy, 32, 32, "#a0744a"); break; }
+    case T.FLOOR: { const im = sprites.interior_floor || sprites.floor_wood; if (im?.width) { let pat=floorPatterns.get(g); if(!pat){pat=g.createPattern(im,"repeat");if(pat)floorPatterns.set(g,pat);} if(pat){g.fillStyle=pat;g.fillRect(ox,oy,32,32);}else g.drawImage(im,ox,oy,32,32); } else px(g, ox, oy, 32, 32, "#a0744a"); break; }
     case T.CARPET: { px(g, ox, oy, 32, 32, "#8c2f39"); speckle(g, ox, oy, ["#7a2730", "#9c3a44"], 12, tx, ty, 2, 1); break; }
     case T.WALL: { const im = sprites.wall_stone; if (im?.width) g.drawImage(im, ox, oy, 32, 32); else px(g, ox, oy, 32, 32, "#555c70"); if (nb.s !== T.WALL) px(g, ox, oy + 28, 32, 4, "#d8c9a6"); break; }
     case T.UWSAND: { px(g, ox, oy, 32, 32, "#c2b98a"); speckle(g, ox, oy, ["#b0a878", "#d4cb9c", "#9e9768"], 20, tx, ty, 21, 1); break; }
@@ -261,7 +262,24 @@ export function drawProp(g, kind, x, y, t, extra: any = {}) {
     case "orb": { const b = Math.sin(t * 3) * 2; g.fillStyle = "rgba(0,0,0,0.25)"; g.beginPath(); g.ellipse(x + 16, y + 28, 7, 2.5, 0, 0, 7); g.fill(); g.fillStyle = extra.color || "#7fd6ff"; g.beginPath(); g.arc(x + 16, y + 14 + b, 7, 0, 7); g.fill(); g.fillStyle = "rgba(255,255,255,0.8)"; g.fillRect(x + 12, y + 10 + b, 3, 3); g.strokeStyle = "rgba(255,255,255,0.5)"; g.lineWidth = 1; g.beginPath(); g.arc(x + 16, y + 14 + b, 9 + Math.sin(t * 4), 0, 7); g.stroke(); break; }
     case "banana": { R(14, 8, 4, 24, "#7a6a3a"); g.fillStyle = "#3f9b4a"; for (let i = 0; i < 5; i++) { g.save(); g.translate(x + 16, y + 10); g.rotate(-1.2 + i * 0.6 + Math.sin(t + i) * 0.05); g.fillRect(0, -3, 22, 6); g.restore(); } break; }
     case "rope": R(14, -4, 3, 40, "#c8a46a"); for (let i = 0; i < 5; i++) R(13, i * 8, 5, 2, "#a8844a"); break;
-    case "waterfall": { R(0, 0, 96, 10, "#6b6f74"); for (let i = 0; i < 6; i++) R(8 + i * 14, 8, 10, 26, i % 2 ? "#bfe8ff" : "#7fc8f0"); g.fillStyle = "#ffffff"; for (let i = 0; i < 8; i++) { const yy = (t * 60 + i * 13) % 26; g.fillRect(x + 10 + (i * 11) % 76, y + 8 + yy, 3, 5); } for (let i = 0; i < 5; i++) { g.globalAlpha = 0.5; g.beginPath(); g.arc(x + 14 + i * 17, y + 33 + Math.sin(t * 4 + i) * 2, 6, 0, 7); g.fill(); g.globalAlpha = 1; } break; }
+    case "waterfall": {
+      const width=(extra.w||8)*32,top=y-176;
+      g.fillStyle='#28352e';g.fillRect(x,top,width,184);
+      g.fillStyle='#536454';g.beginPath();g.moveTo(x,top+34);g.lineTo(x+36,top+8);g.lineTo(x+78,top+24);g.lineTo(x+115,top+5);g.lineTo(x+154,top+20);g.lineTo(x+196,top+3);g.lineTo(x+width,top+30);g.lineTo(x+width,top+56);g.lineTo(x,top+56);g.closePath();g.fill();
+      g.fillStyle='#849078';for(let i=0;i<8;i++){const rx=x+i*(width/8);g.fillRect(rx+3,top+14+(i%3)*5,width/9,12+(i%2)*8);}
+      g.fillStyle='#1f4059';g.fillRect(x+22,top+47,width-44,112);
+      const fall=g.createLinearGradient(0,top+48,0,top+158);fall.addColorStop(0,'#2c70a1');fall.addColorStop(.42,'#55a9d8');fall.addColorStop(1,'#b7e9f4');g.fillStyle=fall;g.fillRect(x+28,top+50,width-56,105);
+      for(let i=0;i<20;i++){
+        const lane=x+34+(i*37)%(width-68),yy=top+52+((t*(72+i%4*11)+i*23)%100);
+        g.fillStyle=i%3===0?'rgba(234,251,255,.82)':'rgba(172,228,247,.7)';g.fillRect(lane,yy,i%4===0?4:2,8+(i%4)*4);
+      }
+      g.fillStyle='#dff7f8';g.fillRect(x+12,top+148,width-24,13);
+      g.fillStyle='#4a9cc2';g.fillRect(x+4,top+161,width-8,20);
+      g.fillStyle='rgba(255,255,255,.82)';for(let i=0;i<18;i++){const fx=x+8+i*(width-16)/18+Math.sin(t*2+i)*3;g.beginPath();g.ellipse(fx,y-15+Math.sin(t*3+i)*2,7+(i%3),2.5,0,0,7);g.fill();}
+      g.fillStyle='#34463a';g.fillRect(x,top+172,18,12);g.fillRect(x+width-18,top+172,18,12);
+      g.fillStyle='rgba(218,244,255,.55)';for(let i=0;i<10;i++){const sx=x+16+(i*29)%(width-32),sy=top+42+((t*36+i*19)%120);g.fillRect(sx,sy,2,4);}
+      break;
+    }
     case "bench": R(2, 14, 28, 5, "#8a5a2b"); R(2, 8, 28, 4, "#a06a35"); R(4, 19, 3, 9, "#5a3a1a"); R(25, 19, 3, 9, "#5a3a1a"); break;
     case "spice": { R(12, 18, 8, 14, "#6b4a2a"); g.fillStyle = "#2f7a3a"; g.beginPath(); g.arc(x + 16, y + 14, 12, 0, 7); g.fill(); g.fillStyle = "#c0392b"; for (let i = 0; i < 6; i++) g.fillRect(x + 8 + (i * 7) % 18, y + 8 + (i * 5) % 12, 3, 3); break; }
     case "viewpoint": R(4, 20, 24, 12, "#7a7f66"); R(12, 6, 8, 16, "#3a3f4a"); R(8, 2, 16, 8, "#20242c"); R(10, 4, 4, 4, "#7fd6ff"); R(18, 4, 4, 4, "#7fd6ff"); break;

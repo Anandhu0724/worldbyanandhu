@@ -139,6 +139,9 @@ export const villageFriends: VillageFriend[] = [
   { id: "vf11", name: "Goury Prince", gender: "female", linkedin: "https://www.linkedin.com/in/gowri-prince-88231b342/", role: "Campus Collaborator", about: "Enthusiastic, sharp, and always ready to jump into team challenges. Goury brings positive energy and focus to every squad mission.", portrait: "av_16" },
   { id: "vf12", name: "Beena Antony", gender: "female", linkedin: "https://www.linkedin.com/in/beena-antony/", role: "Organizing Force", about: "Keeps teams aligned and ideas moving forward. Whether coordinating events or tackling projects, Beena turns plans into real outcomes.", portrait: "av_18" },
   { id: "vf13", name: "Jiss M Skaria", gender: "male", linkedin: "https://www.linkedin.com/in/jiss-m-skaria-01613928b/", role: "Tech & Innovation Ally", about: "Always up for building, learning, and exploring what's next in tech. Jiss is a solid teammate to have along for any coding sprint or campus quest.", portrait: "av_9" },
+  { id: "vf14", name: "Alan Jacob", gender: "male", linkedin: "", role: "Anandhu's Buddy", about: "A buddy of Anandhu. Good friends keep each other moving: even when a plan hits a rough patch, take a breath, learn from it, and try the next idea together.", portrait: "av_31" },
+  { id: "vf15", name: "Advaith Aikkulath", gender: "male", linkedin: "", role: "Anandhu's Buddy", about: "A buddy of Anandhu. Progress is rarely a straight road; missed steps are a reason to regroup, not a reason to give up. Keep showing up for your friends and your goals.", portrait: "av_40" },
+  { id: "vf16", name: "Alphin Mathew", gender: "male", linkedin: "", role: "Anandhu's Buddy", about: "A buddy of Anandhu. Big goals take patient work, and not every attempt lands. Share the hard days with your friends, learn what you can, and keep building.", portrait: "av_42" },
 ];
 
 export const contact = {

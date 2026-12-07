@@ -11,7 +11,8 @@ export function installLandmarks(s, E, addObj, lookFor) {
   place(53,50,'tea',{w:5,interTiles:[[57,50],[58,50]],interact:()=>E.modal('chaya'),label:"Anandhu's Chaya Kada"});
   place(53,54,'bench',{w:2,cat:true,interact:()=>E.living?.sit('chaya')});
   place(57,54,'bench',{w:2,interact:()=>E.living?.sit('chaya')});
-  regulars.forEach((r,i)=>addObj(s,{kind:'npc',x:r.seat[0],y:r.seat[1],fx:r.seat[0],fy:r.seat[1],hx:r.seat[0],hy:r.seat[1],dir:0,frame:0,look:lookFor(i),voice:{pitch:r.pitch,rate:1},name:r.name,roam:0,regular:r.id,solidTiles:[],talk:()=>E.modal('chaya-talk',r)}));
+  regulars.forEach((r,i)=>addObj(s,{kind:'npc',x:r.seat[0],y:r.seat[1],fx:r.seat[0],fy:r.seat[1],hx:r.seat[0],hy:r.seat[1],dir:i===0?3:i%3===0?1:i%3===1?2:0,frame:0,look:lookFor(i),voice:{pitch:r.pitch,rate:1},name:r.name,roam:0,regular:r.id,solidTiles:[],talk:()=>E.modal('chaya-talk',r)}));
+  place(62,54,'waste-bin',{solid:false});
   place(60,50,'newspaper',{solid:false,interact:()=>E.modal('newspaper'),symbol:'N'});
   place(61,50,'radio',{solid:false,interact:()=>E.modal('radio'),symbol:'R'});
   place(60,48,'tip',{solid:false,interact:()=>E.modal('tea-note'),symbol:'+'});

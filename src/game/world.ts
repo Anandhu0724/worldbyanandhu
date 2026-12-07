@@ -222,7 +222,7 @@ export function buildOverworld(E) {
     const [x,y] = findFree(s, 22 + (i % 4) * 3, 66 + Math.floor(i / 4) * 4);
     npc(s, x, y, { friendId: f.id, name: f.name, portrait: f.portrait, look: genderLook(f.gender, i), roam: 30, roamBounds: [9,61,37,26], lookIdx: i + 2, talk: () => E.friendTalk(f) });
   });
-  addObj(s, { kind: 'bus', img: 'bus_side', x: 20, y: 47, s: .25, solidTiles: [] });
+  addObj(s, { kind: 'bus', img: 'bus_side', x: 20, y: 47, solidTiles: [] });
   prop(s, 45, 66, "sign", { glow: true, interact: () => E.say({ speaker: "Thank-You Town", pages: ["The friends, mentors and teammates who helped Anandhu live here.", "Say hi to each of them!"] }) });
 
   // ---- Hackathon Ridge ----
@@ -249,7 +249,8 @@ export function buildOverworld(E) {
   // ---- Hidden spots inspired by real places around Peermade & Idukki ----
   const spot = (id, title, pages) => () => { E.achieve("spot-" + id, "Hidden spot: " + title + " ✨"); E.say({ speaker: title, pages }); };
   rect(s, 110, 34, 4, 3, T.WATER); reserve(s, 109, 31, 6, 7);
-  prop(s, 110, 33, "waterfall", { w: 3, interact: spot("falls", "Valanjanganam Falls", ["A hidden waterfall tumbles out of the forest.", "Inspired by Valanjanganam Falls, on the Kuttikkanam–Mundakayam road near Peermade.", "Swim in the pool below if you have a surfboard!"]) });
+  reserve(s, 106, 29, 11, 10);
+  addObj(s, { kind: 'prop', prop: 'waterfall', x: 107, y: 37, w: 8, solidTiles: [], interTiles: [[110, 35], [111, 35], [112, 35]], interact: spot("falls", "Valanjanganam Falls", ["A hidden waterfall tumbles out of the forest.", "Inspired by Valanjanganam Falls, on the Kuttikkanam–Mundakayam road near Peermade.", "Swim in the pool below if you have a surfboard!"]) });
   prop(s, 84, 4, "viewpoint", { interact: spot("eagle", "Parunthumpara Viewpoint", ["Eagle Rock! The whole of Anandhu's World stretches out below you.", "Inspired by Parunthumpara, the famous rock viewpoint near Peermade."]) });
   prop(s, 82, 5, "bench", {});
   rect(s, 38, 81, 8, 5, T.FLOWER);
@@ -307,7 +308,7 @@ function findFree(s, x, y) { for (let r = 0; r < 8; r++) for (let j = -r; j <= r
 
 // -------------------------------------------------------------------------
 export function buildInterior(E, kind, data) {
-  const w = kind === 'mansion' ? 21 : kind === "museum" || kind === "hall" ? 19 : 15, h = kind === 'mansion' ? 15 : 11;
+  const w = kind === 'bus' ? 19 : kind === 'mansion' ? 21 : kind === "museum" || kind === "hall" ? 19 : 15, h = kind === 'mansion' ? 15 : kind === 'bus' ? 13 : 11;
   const s = makeScene("in-" + kind + (data?.id || ""), w, h, T.FLOOR);
   s.indoor = true; s.music = "house";
   rect(s, 0, 0, w, 2, T.WALL);
@@ -317,7 +318,19 @@ export function buildInterior(E, kind, data) {
   rect(s, cx, 4, 1, 6, T.CARPET);
   const say = (sp, pt, pages, extra = {}) => E.say({ speaker: sp, portrait: pt, pages, ...extra });
   const look = (i) => lookFor(i);
-  if (kind === 'mansion') {
+  const furniture = (x, y, img, scale = 0.24, opts = {}) => sprite(s, x, y, img, scale, false, opts);
+  if (kind === 'bus') {
+    s.name = 'Jai Krishna Bus'; s.music = 'village';
+    s.busInterior = true;
+    rect(s, 0, 0, w, h, T.WALL); rect(s, 5, 2, 9, h - 2, T.FLOOR);
+    for (const y of [5, 7, 9]) for (const x of [5, 13]) addObj(s, { kind: 'bus-seat', x, y, solidTiles: [[x, y]] });
+    npc(s, 9, 3, { name: 'Libu', roam: 0, lookIdx: 6, talk: () => E.npcSay('Libu', null, ['Welcome aboard Jai Krishna. I am Libu, your driver.', 'Where would you like to get off?'], { choices: [
+      { label: "Friends' Village", action: () => E.busTravelTo('friends') },
+      { label: 'Start Street', action: () => E.busTravelTo('start') },
+      { label: 'Code Colony', action: () => E.busTravelTo('colony') },
+    ] }) });
+    for (const [x, y, lookIdx] of [[6, 5, 1], [12, 5, 3], [6, 8, 4]]) npc(s, x, y, { name: 'Passenger', roam: 0, lookIdx, talk: () => E.say({ speaker: 'Passenger', pages: ['There is room by the window.'] }) });
+  } else if (kind === 'mansion') {
     s.name = P.restingMansion.name;
     // Shared open-plan lounge, beds and dining; only the two washrooms are enclosed.
     rect(s, 0, 2, 1, h-2, T.WALL); rect(s, w-1, 2, 1, h-2, T.WALL);
@@ -355,6 +368,7 @@ export function buildInterior(E, kind, data) {
     prop(s, 11, 2, "desk", { w: 2, interact: () => E.modal("trainer") });
     sprite(s, 13, 3, "bed", 1.2, true); s.solid.set("13,2", {}); 
     sprite(s, 3, 7, "rug_blue", 0.6, false, { floor: true });
+    furniture(4, 8, 'interior_sofa_rust', 0.23); furniture(10, 2, 'interior_tv_stand', 0.24); furniture(10, 1, 'interior_tv', 0.34);
     sprite(s, 11, 7, "table_round", 0.8, true); sprite(s, 1, 9, "plant", 1.2, true); sprite(s, 13, 9, "vase", 1.2, true);
     npc(s, 7, 5, { name: "Guide", portrait: P.profile.portrait, roam: 0, lookIdx: 4, talk: () => E.guide() });
     s.name = "Anandhu's House";
@@ -365,6 +379,7 @@ export function buildInterior(E, kind, data) {
     prop(s, 9, 1, "board", { solid: false, interTiles: [[9, 2]], interact: () => E.modal("project", data) });
     prop(s, 12, 2, "terminal", { interact: () => E.modal("project", data) });
     sprite(s, 2, 8, "shelf", 0.8, true); sprite(s, 13, 8, "barrel", 1.2, true); sprite(s, 4, 5, "table_oval", 0.9, true);
+    furniture(5, 8, 'interior_sofa_blue', 0.23); furniture(10, 2, 'interior_tv_stand', 0.22); furniture(10, 1, 'interior_tv', 0.32);
     npc(s, 9, 5, { name: data.npc.name, portrait: data.npc.portrait, roam: 0, lookIdx: 1, talk: () => E.npcSay(data.npc.name, data.npc.portrait, [...data.npc.lines, `Want the details? Check the board or the terminal.`]) });
   } else if (kind === "repo") {
     const r = store.get().repos[data.repoIndex] || P.fallbackRepos[data.repoIndex];
@@ -373,10 +388,11 @@ export function buildInterior(E, kind, data) {
       npc(s, 7, 5, { name: "Caretaker", portrait: "av_44", roam: 0, lookIdx: 4, talk: () => say("Caretaker", "av_44", ["This cottage is waiting for another public repository.", "Visit the other houses or check GitHub again later."]) });
     } else {
       s.name = r.name + " · Repository";
-      sprite(s, 7, 3, "repo_street", 0.22, false, { interTiles: [[7, 2], [7, 3]], interact: () => E.modal("repo", r) });
+      sprite(s, 7, 3, "repo_street", 0.36, false, { interTiles: [[7, 2], [7, 3]], interact: () => E.modal("repo", r) });
       prop(s, 2, 1, "board", { solid: false, interTiles: [[2, 2]], interact: () => E.modal("repo", r) });
       prop(s, 11, 2, "terminal", { interact: () => E.modal("repo", r), label: "Open Repository" });
       sprite(s, 2, 8, "shelf", 0.8, true); sprite(s, 13, 8, "barrel", 1.2, true); sprite(s, 4, 6, "table_oval", 0.9, true);
+      furniture(5, 8, 'interior_sofa_rust', 0.23); furniture(11, 5, 'interior_tv_stand', 0.20); furniture(11, 4, 'interior_tv', 0.3); furniture(2, 5, 'interior_bookcase', 0.24);
       npc(s, 8, 6, { name: "Repo Keeper", portrait: "av_44", roam: 0, lookIdx: 4, talk: () => E.npcSay("Repo Keeper", "av_44", [`Welcome to ${r.name}.`, r.description, r.language ? `Main language: ${r.language}.` : "", "Use the terminal or the wall display for the repository and live-site links."].filter(Boolean)) });
     }
   } else if (kind === "club") {
@@ -386,6 +402,7 @@ export function buildInterior(E, kind, data) {
     prop(s, 10, 1, "frame", { solid: false, interTiles: [[10, 2]], color: "#f5b3b3", interact: () => E.modal("photo", { src: data.photos[1] || "", caption: data.name }) });
     prop(s, 6, 4, "desk", { w: 3, interact: () => E.modal("club", data) });
     sprite(s, 12, 8, "shelf_food", 0.6, true); sprite(s, 2, 8, "armchair", 1.1, true); sprite(s, 13, 3, "plant", 1.2, true);
+    furniture(5, 8, 'interior_sofa_blue', 0.23); furniture(10, 2, 'interior_tv_stand', 0.22); furniture(10, 1, 'interior_tv', 0.32);
     npc(s, 7, 3, { name: data.npc.name, portrait: data.npc.portrait, roam: 0, lookIdx: 3, talk: () => E.npcSay(data.npc.name, data.npc.portrait, [`Welcome to ${data.name}!`, data.description, `Anandhu's role here: ${data.role}.`, data.events.length ? `Highlights: ${data.events.join(", ")}.` : ""].filter(Boolean)) });
   } else if (kind === "museum") {
     s.name = "Memory Museum";
@@ -400,6 +417,7 @@ export function buildInterior(E, kind, data) {
   } else if (kind === "friend") {
     s.name = data.name + "'s House";
     sprite(s, 2, 3, "bed", 1.2, true); sprite(s, 11, 6, "table_round", 0.8, true); sprite(s, 12, 2, "bookshelf", 1.1, true); sprite(s, 3, 8, "plant", 1.2, true);
+    furniture(5, 8, 'interior_sofa_rust', 0.22); furniture(10, 2, 'interior_tv_stand', 0.22); furniture(10, 1, 'interior_tv', 0.32);
     prop(s, 7, 1, "frame", { solid: false, interTiles: [[7, 2]], interact: () => E.modal("photo", { src: "", caption: data.name }) });
     npc(s, 7, 5, { name: data.name, portrait: data.portrait, roam: 0, lookIdx: 2, talk: () => E.friendTalk(data) });
   }

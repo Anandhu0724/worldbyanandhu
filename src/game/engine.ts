@@ -12,7 +12,7 @@ import { LivingWorld } from "./living";
 import { drawLiving } from "./livingArt";
 import { LIMITS, mergeWorldSettings } from "./enhancementRules";
 import { diveAllowed, objectVisible, roamingAllowed } from './worldRules';
-import { busPosition } from './townTraffic';
+import { busPosition, BUS_STOPS, canBoardBus } from './townTraffic';
 import { mansionGuestActivity, mansionPrivateRoom, residentBlocksPlayer } from './mansionRules';
 import { routeFor } from './routines';
 import { INK } from './livingArt';
@@ -250,6 +250,8 @@ export class Engine {
   // ---------------- interactions ----------------
   interact() {
     const p = this.player, s = this.scene; const [dx, dy] = DIRS[p.dir]; const fx = p.x + dx, fy = p.y + dy;
+    const bus = s.objects.find((o) => o.kind === 'bus');
+    if (s.outdoor && canBoardBus(bus, p.x, p.y)) { this.enterInterior('bus'); return; }
     for (const o of s.objects) if (o.kind === "npc" && !o.hidden && o.x === fx && o.y === fy) { this.talkToNpc(o); return; }
     const o = s.inter.get(fx + "," + fy) || s.inter.get(p.x + "," + p.y);
     if (o) { if (o.kind === "building") return this.enterBuilding(o); audio.play("menu"); o.interact?.(); }
@@ -285,6 +287,19 @@ export class Engine {
     releasePhotos();
     audio.play("door");
     this.transition(() => { const r = this.returnTo || { x: this.over.spawn[0], y: this.over.spawn[1] }; const scene = this.scenes[r.scene] || this.over; this.player.mode = scene.underwater ? 'scuba' : 'walk'; this.placePlayer(scene, r.x, r.y); this.player.dir = 0; this.zone = null; store.set(st => ({ hud: { ...st.hud, mode: this.player.mode } })); if (scene.outdoor) this.enterZoneCheck(true); else store.set({ zone: scene.name, banner: scene.name }); });
+  }
+  busTravelTo(town) {
+    const stop = BUS_STOPS.find((candidate) => candidate.town === town);
+    if (!stop) return;
+    this.living.stand(); releasePhotos(); audio.play('door');
+    this.transition(() => {
+      this.returnTo = null;
+      this.player.mode = 'walk';
+      this.placePlayer(this.over, stop.arrival[0], stop.arrival[1]);
+      this.zone = null; this.enterZoneCheck(true);
+      store.set((state) => ({ hud: { ...state.hud, mode: 'walk', bike: false }, banner: stop.label, zone: stop.label }));
+      document.title = `${stop.label} · Anandhu's World`;
+    });
   }
   teleport(x, y) { this.living.cancelRace(); this.living.stand(); releasePhotos(); this.transition(() => { const p = this.player; p.mode = "walk"; const valid = (a, b) => WALK.has(tileAt(this.over, a, b)) && !this.over.solid.has(a + "," + b); if (!valid(x, y)) { const queue = [[x, y]], seen = new Set(); while (queue.length) { const [a, b] = queue.shift(); if (seen.has(a + "," + b) || a < 0 || b < 0 || a >= this.over.w || b >= this.over.h) continue; seen.add(a + "," + b); if (valid(a, b)) { x = a; y = b; break; } for (const [dx, dy] of DIRS) queue.push([a + dx, b + dy]); } } this.placePlayer(this.over, x, y); this.zone = null; this.enterZoneCheck(true); store.set((s) => ({ hud: { ...s.hud, mode: "walk", underwater: false, bike: false } })); }); }
   travelTo(zoneId) { const z = ZONES.find((z) => z.id === zoneId); if (z) this.teleport(z.entry[0], z.entry[1]); }
@@ -433,6 +448,53 @@ export class Engine {
       drawTile(g, t, i * TS, j * TS, x, y, { n: tileAt(s, x, y - 1), s: tileAt(s, x, y + 1), w: tileAt(s, x - 1, y), e: tileAt(s, x + 1, y) }, s.depth[y * s.w + x]); }
     this.chunks.set(k, c); return c;
   }
+  drawBusInterior(g, t) {
+    const w=this.scene.w*TS,h=this.scene.h*TS,mid=w/2;
+    g.fillStyle='#28343a';g.fillRect(0,0,w,h);
+    g.fillStyle='#d9c99b';g.beginPath();g.moveTo(70,0);g.lineTo(w-70,0);g.lineTo(w-150,118);g.lineTo(150,118);g.closePath();g.fill();
+    g.fillStyle='#51565a';g.fillRect(80,0,w-160,15);g.fillRect(115,84,w-230,36);
+    g.fillStyle='#273139';g.beginPath();g.moveTo(0,0);g.lineTo(146,0);g.lineTo(215,152);g.lineTo(0,224);g.closePath();g.fill();
+    g.beginPath();g.moveTo(w,0);g.lineTo(w-146,0);g.lineTo(w-215,152);g.lineTo(w,224);g.closePath();g.fill();
+    for(let i=0;i<5;i++){
+      const y=20+i*25, inset=12+i*14, panelW=76-i*6;
+      for(const side of [-1,1]){
+        const x=side<0?inset:w-inset-panelW;
+        g.fillStyle='#182a32';g.fillRect(x,y,panelW,25-i*2);
+        g.fillStyle='#57c6d4';g.fillRect(x+4,y+4,panelW-8,16-i*2);
+        g.fillStyle='rgba(235,255,255,.35)';g.fillRect(x+8,y+5,3,12-i);
+        g.strokeStyle='#59666c';g.lineWidth=4;g.strokeRect(x,y,panelW,25-i*2);
+      }
+    }
+    g.fillStyle='#101a22';g.beginPath();g.moveTo(212,30);g.lineTo(396,30);g.lineTo(382,91);g.lineTo(226,91);g.closePath();g.fill();
+    const glass=g.createLinearGradient(0,32,0,90);glass.addColorStop(0,'#52d3e2');glass.addColorStop(1,'#257d9b');g.fillStyle=glass;g.fillRect(222,39,164,45);
+    g.fillStyle='#303c42';g.beginPath();g.moveTo(188,88);g.lineTo(420,88);g.lineTo(460,122);g.lineTo(148,122);g.closePath();g.fill();
+    g.fillStyle='#b8aa87';g.beginPath();g.moveTo(148,118);g.lineTo(460,118);g.lineTo(w, h);g.lineTo(0,h);g.closePath();g.fill();
+    g.fillStyle='#85654c';g.beginPath();g.moveTo(268,120);g.lineTo(340,120);g.lineTo(436,h);g.lineTo(172,h);g.closePath();g.fill();
+    for(let i=1;i<13;i++){
+      const p=i/13,y=120+p*(h-120),half=36+p*96;
+      g.strokeStyle=i%2?'rgba(234,204,165,.35)':'rgba(55,38,29,.28)';g.lineWidth=2;
+      g.beginPath();g.moveTo(mid-half,y);g.lineTo(mid+half,y);g.stroke();
+    }
+    g.strokeStyle='rgba(255,230,190,.55)';g.lineWidth=3;g.beginPath();g.moveTo(mid-32,120);g.lineTo(mid-132,h);g.moveTo(mid+32,120);g.lineTo(mid+132,h);g.stroke();
+    const seat=(cx,y,scale)=>{
+      const sw=58*scale,sh=56*scale;
+      g.fillStyle='rgba(0,0,0,.32)';g.beginPath();g.ellipse(cx,y+sh*.35,sw*.58,8*scale,0,0,Math.PI*2);g.fill();
+      g.fillStyle='#3b3030';g.fillRect(cx-sw*.43,y+sh*.16,5*scale,sh*.56);g.fillRect(cx+sw*.35,y+sh*.16,5*scale,sh*.56);
+      g.fillStyle='#6b1521';g.beginPath();g.roundRect(cx-sw*.5,y-sh*.48,sw,sh*.72,9*scale);g.fill();
+      g.fillStyle='#d52d3d';g.beginPath();g.roundRect(cx-sw*.42,y-sh*.43,sw*.84,sh*.56,8*scale);g.fill();
+      g.fillStyle='#f34a51';g.fillRect(cx-sw*.34,y-sh*.37,sw*.68,4*scale);
+      g.fillStyle='#9f1d2b';g.beginPath();g.roundRect(cx-sw*.53,y+sh*.12,sw*1.06,sh*.26,5*scale);g.fill();
+      g.fillStyle='#e8404b';g.fillRect(cx-sw*.46,y+sh*.13,sw*.92,4*scale);
+    };
+    for(const row of [5,7,9]){
+      const scale=.62+(row-5)*.11,y=row*TS+20;
+      const spread=102+(row-5)*18;
+      seat(mid-spread,y,scale);seat(mid+spread,y,scale);
+    }
+    g.fillStyle='#151f25';g.fillRect(164,112,280,8);g.fillStyle='#f3cb56';g.fillRect(190,109,228,3);
+    g.strokeStyle='#171d21';g.lineWidth=5;g.beginPath();g.arc(184,103,17,0,Math.PI*2);g.stroke();
+    g.fillStyle='rgba(238,250,255,.15)';g.fillRect(0,h-8,w,8);
+  }
   render(elapsed = 1 / 60) {
     const targetZoom = (this.baseZoom || this.zoom) * (this.living.sitting ? 1.12 : store.get().dialogue ? 1.05 : this.player.mode === "bike" || this.player.y < 8 && this.scene.outdoor ? .88 : 1);
     this.zoom += (targetZoom - this.zoom) * smoothingFactor(.06, elapsed);
@@ -451,7 +513,8 @@ export class Engine {
     g.setTransform(z, 0, 0, z, Math.round(-cx * z), Math.round(-cy * z)); g.imageSmoothingEnabled = false;
     if (s.underwater) { const im = sprites.pack_underwater_background || sprites.lake_depths || sprites.underwater_bg; if (im?.width) g.drawImage(im, 0, 0, s.w * TS, s.h * TS); }
     const x0 = Math.floor(cx / TS) - 1, y0 = Math.floor(cy / TS) - 1, x1 = Math.ceil((cx + v.w) / TS) + 1, y1 = Math.ceil((cy + v.h) / TS) + 1;
-    for (let ky = Math.max(0, Math.floor(y0 / 16)); ky <= Math.floor(y1 / 16); ky++) for (let kx = Math.max(0, Math.floor(x0 / 16)); kx <= Math.floor(x1 / 16); kx++) { if (kx * 16 >= s.w || ky * 16 >= s.h) continue; g.drawImage(this.chunk(s, kx, ky), kx * 16 * TS, ky * 16 * TS); }
+    if(s.busInterior)this.drawBusInterior(g,this.time);
+    else for (let ky = Math.max(0, Math.floor(y0 / 16)); ky <= Math.floor(y1 / 16); ky++) for (let kx = Math.max(0, Math.floor(x0 / 16)); kx <= Math.floor(x1 / 16); kx++) { if (kx * 16 >= s.w || ky * 16 >= s.h) continue; g.drawImage(this.chunk(s, kx, ky), kx * 16 * TS, ky * 16 * TS); }
     // animated water
     const low = store.get().settings.lowGraphics; const t = low || rm ? 0 : this.time;
     if (!low) for (let y = Math.max(0, y0); y < Math.min(s.h, y1); y++) for (let x = Math.max(0, x0); x < Math.min(s.w, x1); x++) {
@@ -507,7 +570,7 @@ export class Engine {
     this.living.drawScreen(g, t);
     if (this.fade > 0) { g.fillStyle = `rgba(0,0,0,${this.fade})`; g.fillRect(0, 0, this.canvas.width, this.canvas.height); }
   }
-  nearInteract() { const p = this.player; const [dx, dy] = DIRS[p.dir]; const fx = p.x + dx, fy = p.y + dy; for (const o of this.scene.objects) if (o.kind === "npc" && !o.hidden && o.x === fx && o.y === fy) return o; return this.scene.inter.get(fx + "," + fy) || null; }
+  nearInteract() { const p = this.player; const [dx, dy] = DIRS[p.dir]; const fx = p.x + dx, fy = p.y + dy; const bus=this.scene.objects.find(o=>o.kind==='bus'); if(this.scene.outdoor&&canBoardBus(bus,p.x,p.y))return bus; for (const o of this.scene.objects) if (o.kind === "npc" && !o.hidden && o.x === fx && o.y === fy) return o; return this.scene.inter.get(fx + "," + fy) || null; }
   drawObj(g, o, t, night, sun, near) {
     if (drawLiving(g, o, t, night, this.living.rain, store.get().settings.lowGraphics)) { if (near === o) this.bubble(g, o.x*TS+16, o.y*TS-20, t); return; }
     const p = this.player;
@@ -547,10 +610,28 @@ export class Engine {
       if(near===o)this.bubble(g,X+16,Y-26,t);return;
     }
     if (o.kind === 'bus') {
-      const im = sprites.bus_side; if (!im?.width) return;
-      const width = 96, height = width * im.height / im.width;
-      g.save(); g.translate(X + 16, Y + 30); if (o.dir === 2) g.scale(-1,1);
-      g.drawImage(im,-width/2,-height,width,height); g.restore(); return;
+      const im = sprites.bus_side, front=sprites.bus_front; if (!im?.width) return;
+      const width = 280, height = width * im.height / im.width;
+      const baseY = 47 * TS + 26;
+      const centerX = X + 16;
+      g.fillStyle = 'rgba(0,0,0,0.34)'; g.beginPath(); g.ellipse(centerX, baseY + 2, width * .4, 8, 0, 0, Math.PI * 2); g.fill();
+      g.save(); g.translate(centerX, baseY); if (o.dir === 2) g.scale(-1,1);
+      g.drawImage(im,-width/2,-height,width,height);
+      if(front?.width){const fw=height*.82,fh=height*.9;g.drawImage(front,-width/2-12,-height+4,fw,fh);}
+      g.fillStyle='rgba(210,247,255,.32)';g.fillRect(-width*.28,-height+15,width*.65,3);
+      g.fillStyle='rgba(7,20,30,.32)';g.fillRect(-width*.42,-height+height*.74,width*.85,5);
+      const wheelY=-height*.23, rotation=o.stopped?0:t*3.4;
+      for(const wheelX of [-width*.29,width*.29]){
+        g.fillStyle='#111619';g.beginPath();g.ellipse(wheelX,wheelY,18,19,0,0,Math.PI*2);g.fill();
+        g.strokeStyle='#323a3d';g.lineWidth=3;g.beginPath();g.ellipse(wheelX,wheelY,14,15,0,0,Math.PI*2);g.stroke();
+        g.fillStyle='#8c9698';g.beginPath();g.ellipse(wheelX,wheelY,9,10,0,0,Math.PI*2);g.fill();
+        g.save();g.translate(wheelX,wheelY);g.rotate(rotation);g.strokeStyle='#4b5558';g.lineWidth=2;
+        for(let spoke=0;spoke<8;spoke++){g.rotate(Math.PI/4);g.beginPath();g.moveTo(0,-2);g.lineTo(0,-8);g.stroke();}
+        g.restore();g.fillStyle='#d3d8d6';g.beginPath();g.arc(wheelX,wheelY,3,0,Math.PI*2);g.fill();
+      }
+      g.restore();
+      if (near === o) this.bubble(g, X + 16, Y - height - 8, t);
+      return;
     }
     if (o.kind === "tree") {
       const im = sprites[o.img]; if (!im?.width) return; const w = im.width * o.s, h = im.height * o.s;
@@ -578,6 +659,10 @@ export class Engine {
       if (o.kind === "animal") { drawStreetAnimal(g,o.street || 'dog',x,y,t,o.moving,o.dir); return; }
       const mode = o.scuba ? "scuba" : "walk";
       g.drawImage(charSprite(o.look, o.dir, o.moving ? o.frame : 0, mode), x - 4, y - 22 + (o.scuba ? Math.sin(t * 2) * 2 : 0));
+      if (o.holdingCup) {
+        const cup = o.dir === 1 ? [x + 2, y + 9] : o.dir === 2 ? [x + 25, y + 9] : o.dir === 3 ? [x + 22, y + 5] : [x + 7, y + 5];
+        g.fillStyle = '#fff1cb'; g.fillRect(cup[0], cup[1], 6, 6); g.fillStyle = '#b9543f'; g.fillRect(cup[0] + 1, cup[1] + 2, 4, 2); g.strokeStyle = '#fff1cb'; g.lineWidth = 1; g.strokeRect(cup[0] + 5, cup[1] + 1, 3, 3);
+      }
       if (o.mansionGuest !== undefined && !o.moving && o.stayReady) {g.fillStyle=INK.paper;g.font='9px monospace';g.fillText(o.stayAction==='sleep'?'Zzz':o.stayAction==='eat'?'Meal':o.stayAction==='shower'?'Freshen up':'Resting',x-4,y-28);}
       if (!o.moving && (o.blinkT % 4) < 0.12 && o.dir === 0) { g.fillStyle = o.look.outfit.skin; g.fillRect(x + 8, y - 10, 12, 4); }
       const dist = Math.abs(p.x - o.x) + Math.abs(p.y - o.y);

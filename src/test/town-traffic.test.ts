@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { busPosition, BUS_STOPS } from '@/game/townTraffic';
+import { busPosition, BUS_STOPS, canBoardBus } from '@/game/townTraffic';
 import { roamingAllowed } from '@/game/worldRules';
 
 describe('main-town bus', () => {
-  it.each(['campus', 'start', 'colony'])('visits and pauses in %s', town => {
+  it.each(['friends', 'start', 'colony'])('visits and pauses in %s', town => {
     const stop = BUS_STOPS.find(s => s.town === town);
     expect(stop).toBeDefined();
     const positions = Array.from({length: 760}, (_, i) => busPosition(i / 10));
@@ -15,8 +15,13 @@ describe('main-town bus', () => {
     for(let i=0;i<760;i++) {
       const p=busPosition(i/10), next=busPosition((i+1)/10);
       expect(p.x).toBeGreaterThanOrEqual(20); expect(p.x).toBeLessThanOrEqual(98);
-      expect([46,47]).toContain(p.y); expect(Math.abs(next.x-p.x)).toBeLessThanOrEqual(.301);
+      expect(p.y).toBe(47); expect(Math.abs(next.x-p.x)).toBeLessThanOrEqual(.301);
     }
+  });
+  it('allows boarding only while the bus is stopped nearby', () => {
+    expect(canBoardBus({ x: 46, y: 47, stopped: true }, 47, 47)).toBe(true);
+    expect(canBoardBus({ x: 46, y: 47, stopped: false }, 47, 47)).toBe(false);
+    expect(canBoardBus({ x: 46, y: 47, stopped: true }, 51, 47)).toBe(false);
   });
 });
 

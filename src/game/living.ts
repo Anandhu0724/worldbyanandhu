@@ -10,14 +10,15 @@ import { guardInput, input } from './input';
 import { INK } from './livingArt';
 import { drawWildlife, drawWaterDepth, drawParallax } from './wildlife';
 import { tickRoutines } from './routines';
-import { petAllowed } from './worldRules';
+import { facingToward, petAllowed } from './worldRules';
 import { drawStreetAnimal } from './streetAnimals';
 export class LivingWorld {
-  banter=new Banter(); rain=0; wind=0; weather='clear'; season='none'; lastPublish=-1; sitting=false; seat=0; race=null; activeIds=[]; thunderAt=0; flash=0; lastStorm=0; rainbow=0; intro=0; lastPickup=0;
+  banter=new Banter(); rain=0; wind=0; weather='clear'; season='none'; lastPublish=-1; sitting=false; seat=0; race=null; activeIds=[]; thunderAt=0; flash=0; lastStorm=0; rainbow=0; intro=0; lastPickup=0; cupCarrier=null; cupUntil=0; nextCup=8; depositedCups=0;
   constructor(E){this.E=E;this.pet={x:E.player.x,y:E.player.y};}
   state(){const e=this.E;return {weather:this.weather,season:this.season,sitting:this.sitting,teaVisits:e.flags.teaVisits||0,rumours:[...e.seen].filter(k=>k.startsWith('rumour-')).length,flowers:e.flags.flowers||[],fish:e.flags.fish||[],scores:e.flags.scores||{},cosmetics:e.flags.cosmetics||[],intro:this.intro,selected:this.activeIds[this.seat%Math.max(1,this.activeIds.length)]||'master',activeIds:this.activeIds,heardText:this.banter.bubbles.find(b=>b.regular===(this.activeIds[this.seat%Math.max(1,this.activeIds.length)]||'master'))?.text||'',race:this.race?{kind:this.race.kind,rings:this.race.index,total:this.race.points.length,seconds:Math.floor(this.race.elapsed)}:null};}
   sync(){store.set({living:this.state()});}
-  order(drink,snack){const e=this.E;if(!e.scene.outdoor||Math.hypot(e.player.x-CHAYA.x,e.player.y-CHAYA.y)>6)return toast('Travel to Chaya Kada to order a cup.');if(orderVisit(e.flags,Date.now()))e.achieve('tea-regular','Chaya Kada Regular!');audio.burst(1200,.5,.6,.2);audio.tone(1600,.2,'sine',.1);e.flags.lastOrder={drink,snack};e.save();this.sync();toast(`${drink} + ${snack}. A warm cup, a little extra spring in your step!`);}
+  order(drink,snack){const e=this.E;if(!e.scene.outdoor||Math.hypot(e.player.x-CHAYA.x,e.player.y-CHAYA.y)>6)return toast('Travel to Chaya Kada to order a cup.');if(orderVisit(e.flags,Date.now()))e.achieve('tea-regular','Chaya Kada Regular!');audio.burst(1200,.5,.6,.2);audio.tone(1600,.2,'sine',.1);e.flags.lastOrder={drink,snack};this.serveCup(e.over.objects.find(o=>o.regular==='master'));e.save();this.sync();toast(`${drink} + ${snack}. A warm cup, a little extra spring in your step!`);}
+  serveCup(person){if(!person)return; if(this.cupCarrier)this.cupCarrier.holdingCup=false;this.cupCarrier=person;person.holdingCup=true;this.cupUntil=this.E.time+8;}
   pick(id){const e=this.E;e.flags.flowers=[...new Set([...(e.flags.flowers||[]),id])];e.achieve('pick-'+id,'Collected '+id);e.save();this.sync();}
   reward(id,score){const e=this.E;e.flags.scores={...e.flags.scores,[id]:[...(e.flags.scores?.[id]||[]),score].sort((a,b)=>a-b).slice(0,5)};e.flags.cosmetics=[...new Set([...(e.flags.cosmetics||[]),id])];e.achieve('game-'+id,'Challenge complete: '+id);e.save();this.sync();}
   catchFish(){const e=this.E;const names=['Pearl spot','Lake carp','Silver minnow','River barb','Moonfish'];const fish=names[(e.flags.fish||[]).length%names.length];e.flags.fish=[...(e.flags.fish||[]),fish].slice(-50);if(e.flags.fish.length>=5)e.achieve('angler','Caught 5 fish!');e.save();this.sync();return fish;}
@@ -37,6 +38,9 @@ export class LivingWorld {
     if(!e.scene.outdoor || Math.hypot(p.x-CHAYA.x,p.y-CHAYA.y)>6)e.flags.teaVisitOpen=false;
     const hour=e.clock*24;const quiet=hour>=11&&hour<16||hour>=22||hour<5;const ids=regulars.filter((r,i)=>!quiet||i===0||i===6).map(r=>r.id);
     tickRoutines(e,hour);this.activeIds=e.over.objects.filter(o=>o.regular&&!o.hidden&&Math.hypot(o.x-CHAYA.x,o.y-CHAYA.y)<7).map(o=>o.regular);
+    if(this.cupCarrier&&e.time>=this.cupUntil){this.cupCarrier.holdingCup=false;this.cupCarrier=null;this.depositedCups++;}
+    if(!this.cupCarrier&&near&&e.time>=this.nextCup){const patrons=e.over.objects.filter(o=>o.regular&&o.regular!=='master'&&!o.hidden);this.serveCup(patrons[Math.floor(e.time/18)%Math.max(1,patrons.length)]);this.nextCup=e.time+18;}
+    const bin=e.over.objects.find(o=>o.art==='waste-bin');if(bin)bin.cupCount=this.depositedCups;
     const line=this.banter.update(e.time,near&&!s.dialogue&&!s.modal&&!this.intro,s.settings.chayaTalk,this.weather,this.activeIds,[...e.achievements].slice(-1)[0]||'');
     if(line){const r=regulars.find(r=>r.id===line.regular);const volume=Math.max(0,1-Math.hypot(p.x-r.seat[0],p.y-r.seat[1])/12);if(s.settings.spokenVoice&&volume>.6)audio.speak(line.text,r.pitch,1);else if(!s.settings.spokenVoice)audio.tone(300*r.pitch,.07,'square',.045*volume,audio.voice);if(line.topic==='rumours'&&volume>.35){e.seen.add(line.id);if([...e.seen].filter(k=>k.startsWith('rumour-')).length>=10)e.achieve('eavesdropper','Ten rumours heard - secret tea token found!');}}
     if(near&&Math.floor(e.time)!==this.lastPublish&&Math.floor(e.time)%5===0){audio.burst(700,.6,.4,.015,'bandpass',audio.amb);audio.tone(120,.4,'sine',.01,audio.amb);}
@@ -45,7 +49,7 @@ export class LivingWorld {
     if(s.settings.pet!=='none'&&petAllowed(e.scene,tileAt(e.scene,p.x,p.y))){
       if(!petAllowed(e.scene,tileAt(e.scene,Math.round(this.pet.x),Math.round(this.pet.y))))this.pet={x:p.x,y:p.y};
       const dx=p.x-this.pet.x,dy=p.y-this.pet.y;this.pet.moving=false;
-      if(Math.hypot(dx,dy)>1.5){const x=this.pet.x+dx*Math.min(1,dt*3),y=this.pet.y+dy*Math.min(1,dt*3);if(petAllowed(e.scene,tileAt(e.scene,Math.round(x),Math.round(y)))&&!e.scene.solid.has(`${Math.round(x)},${Math.round(y)}`)){this.pet.x=x;this.pet.y=y;this.pet.moving=true;this.pet.dir=dx<0?1:2;}}
+      if(Math.hypot(dx,dy)>1.5){const x=this.pet.x+dx*Math.min(1,dt*3),y=this.pet.y+dy*Math.min(1,dt*3);if(petAllowed(e.scene,tileAt(e.scene,Math.round(x),Math.round(y)))&&!e.scene.solid.has(`${Math.round(x)},${Math.round(y)}`)){this.pet.x=x;this.pet.y=y;this.pet.moving=true;this.pet.dir=facingToward(dx,dy);}}
     }
     if(Math.floor(e.time)!==this.lastPublish){this.lastPublish=Math.floor(e.time);this.sync();}
     if(e.particles.length>LIMITS.particles)e.particles.splice(0,e.particles.length-LIMITS.particles);

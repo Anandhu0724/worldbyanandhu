@@ -5,7 +5,7 @@ import { T } from "@/game/art";
 
 const engine = () => ({
   modal: vi.fn(), say: vi.fn(), npcSay: vi.fn(), friendTalk: vi.fn(),
-  enterInterior: vi.fn(), repoModal: vi.fn(), achieve: vi.fn(),
+  enterInterior: vi.fn(), busTravelTo: vi.fn(), repoModal: vi.fn(), achieve: vi.fn(),
 });
 
 describe("connected world", () => {
@@ -41,7 +41,8 @@ describe("connected world", () => {
   it('places all supplied Friends Village characters with gender-matched looks and roaming behavior', () => {
     const s = buildOverworld(engine());
     const villageFriends = s.objects.filter(o => o.kind === 'npc' && o.friendId?.startsWith('vf'));
-    expect(villageFriends).toHaveLength(13);
+    expect(villageFriends).toHaveLength(16);
+    expect(villageFriends.slice(-3).map(o => o.name)).toEqual(['Alan Jacob', 'Advaith Aikkulath', 'Alphin Mathew']);
     expect(villageFriends.filter(o => ['vf2', 'vf3', 'vf4', 'vf7', 'vf8'].includes(o.friendId)).map(o => o.portrait)).toEqual(['av_27', 'av_13', 'av_15', 'av_15', 'av_20']);
     expect(villageFriends.every(o => !o.spriteKey)).toBe(true);
     for (const friend of villageFriends) {
@@ -59,6 +60,18 @@ describe("connected world", () => {
       expect(WALK.has(tileAt(s,x,y))).toBe(true);
       expect(s.solid.has(`${x},${y}`),`bus road ${x},${y}`).toBe(false);
     }
+  });
+  it('builds a walkable Jai Krishna cabin with Libu and three working destination choices', () => {
+    const e=engine(), s=buildInterior(e,'bus'), libu=s.objects.find(o=>o.name==='Libu');
+    expect(s.name).toBe('Jai Krishna Bus');
+    expect(s.busInterior).toBe(true);
+    expect(reachable(s).has(s.exit.join(','))).toBe(true);
+    expect(s.objects.filter(o=>o.name==='Passenger')).toHaveLength(3);
+    libu.talk();
+    const choices=e.npcSay.mock.calls[0][3].choices;
+    expect(choices.map(choice=>choice.label)).toEqual(["Friends' Village",'Start Street','Code Colony']);
+    choices.forEach(choice=>choice.action());
+    expect(e.busTravelTo.mock.calls.map(call=>call[0])).toEqual(['friends','start','colony']);
   });
   it("omits the rejected bus stop and flat library, church and temple additions", () => {
     const s = buildOverworld(engine());
@@ -151,6 +164,14 @@ function reachable(s) {
 }
 
 describe("repository cottages", () => {
+  it('uses the interior pack to furnish houses and enlarge repo showcases', () => {
+    const e=engine(), home=buildInterior(e,'home'), repo=buildInterior(e,'repo',{id:'repo-0',repoIndex:0});
+    expect(home.objects.some(o=>o.img==='interior_sofa_rust')).toBe(true);
+    expect(home.objects.some(o=>o.img==='interior_tv')).toBe(true);
+    expect(repo.objects.some(o=>o.img==='interior_sofa_rust')).toBe(true);
+    expect(repo.objects.some(o=>o.img==='interior_tv')).toBe(true);
+    expect(repo.objects.find(o=>o.img==='repo_street').s).toBe(0.36);
+  });
   it("builds a real interior with an interactive repository terminal", () => {
     const E = engine();
     const s = buildInterior(E, "repo", { id: "repo-0", repoIndex: 0 });

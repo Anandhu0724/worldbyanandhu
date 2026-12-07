@@ -16,6 +16,15 @@ Object.assign(spriteUrls, {
   pack_summer_rock: "/game-art/pack-summer-rock.png",
   pack_summer_well: "/game-art/pack-summer-well.png",
   pack_underwater_background: "/game-art/pack-underwater-background.png",
+  interior_floor: "/interior-pack/Tiles/PNG_version_2/Walls/Floor1.png",
+  interior_sofa_rust: "/interior-pack/Objects/PNG_version_2/objects_house_0003_Layer-4.png",
+  interior_sofa_blue: "/interior-pack/Objects/PNG_version_2/objects_house_0004_Layer-5.png",
+  interior_armchair: "/interior-pack/Objects/PNG_version_2/objects_house_0012_Layer-13.png",
+  interior_bookcase: "/interior-pack/Objects/PNG_version_2/objects_house_0014_Layer-15.png",
+  interior_tv: "/interior-pack/Objects/PNG_version_2/objects_house_0020_Layer-21.png",
+  interior_chair: "/interior-pack/Objects/PNG_version_2/objects_house_0028_Layer-29.png",
+  interior_table: "/interior-pack/Objects/PNG_version_2/objects_house_0045_Layer-46.png",
+  interior_tv_stand: "/interior-pack/Objects/PNG_version_2/objects_house_0048_Layer-49.png",
 });
 export const sprites: Record<string, HTMLImageElement> = {};
 export function portraitUrl(key?: string) { return key ? key.startsWith("/") || key.startsWith("https://") ? key : spriteUrls[key] ?? "" : ""; }
