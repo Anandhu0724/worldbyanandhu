@@ -128,7 +128,7 @@ function GameScreen({ fromSave }) {
         {!photoMode && <WorldOverlay />}
         <LivingOverlay />
         {!photoMode && touch && showControls && !docked && <TouchControls docked={false} />}
-        {!photoMode && <Button variant="ghost" onClick={() => (touch ? store.set((s) => ({ settings: { ...s.settings, showControls: !s.settings.showControls } })) : setDeskCtl((v) => !v))} className="pointer-events-auto absolute left-2 top-[4.5rem] z-20 pixel-btn h-auto bg-panel px-2 py-0.5 font-body text-xs text-panel-foreground sm:left-3 sm:top-[4.25rem]">🎮 {(touch ? showControls : deskCtl) ? "Hide" : "Show"} controls</Button>}
+        {!photoMode && <Button variant="ghost" onClick={() => (touch ? store.set((s) => ({ settings: { ...s.settings, showControls: !s.settings.showControls } })) : setDeskCtl((v) => !v))} className="pointer-events-auto absolute left-2 top-[5.5rem] z-20 pixel-btn h-auto bg-panel px-2 py-0.5 font-body text-xs text-panel-foreground sm:left-3 sm:top-[5.75rem]">🎮 {(touch ? showControls : deskCtl) ? "Hide" : "Show"} controls</Button>}
         {!photoMode && !touch && deskCtl && <TouchControls docked={false} />}
         {tip && <button onClick={() => { setTip(false); try { document.documentElement.requestFullscreen?.().catch(() => {}); screen.orientation?.lock?.("landscape").catch(() => {}); } catch {} }} className="absolute inset-x-4 top-24 z-50 pixel-box bg-card p-3 text-center text-base text-card-foreground">📱 Landscape gives you a bigger view. Rotate your phone for the best experience.<span className="block text-sm text-muted-foreground">Tap to dismiss</span></button>}
       </div>

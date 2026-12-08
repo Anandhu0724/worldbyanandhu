@@ -610,24 +610,25 @@ export class Engine {
       if(near===o)this.bubble(g,X+16,Y-26,t);return;
     }
     if (o.kind === 'bus') {
-      const im = sprites.bus_side, front=sprites.bus_front; if (!im?.width) return;
+      const im = sprites.bus_side; if (!im?.width) return;
       const width = 280, height = width * im.height / im.width;
       const baseY = 47 * TS + 26;
       const centerX = X + 16;
-      g.fillStyle = 'rgba(0,0,0,0.34)'; g.beginPath(); g.ellipse(centerX, baseY + 2, width * .4, 8, 0, 0, Math.PI * 2); g.fill();
-      g.save(); g.translate(centerX, baseY); if (o.dir === 2) g.scale(-1,1);
-      g.drawImage(im,-width/2,-height,width,height);
-      if(front?.width){const fw=height*.82,fh=height*.9;g.drawImage(front,-width/2-12,-height+4,fw,fh);}
-      g.fillStyle='rgba(210,247,255,.32)';g.fillRect(-width*.28,-height+15,width*.65,3);
-      g.fillStyle='rgba(7,20,30,.32)';g.fillRect(-width*.42,-height+height*.74,width*.85,5);
-      const wheelY=-height*.23, rotation=o.stopped?0:t*3.4;
-      for(const wheelX of [-width*.29,width*.29]){
-        g.fillStyle='#111619';g.beginPath();g.ellipse(wheelX,wheelY,18,19,0,0,Math.PI*2);g.fill();
-        g.strokeStyle='#323a3d';g.lineWidth=3;g.beginPath();g.ellipse(wheelX,wheelY,14,15,0,0,Math.PI*2);g.stroke();
-        g.fillStyle='#8c9698';g.beginPath();g.ellipse(wheelX,wheelY,9,10,0,0,Math.PI*2);g.fill();
-        g.save();g.translate(wheelX,wheelY);g.rotate(rotation);g.strokeStyle='#4b5558';g.lineWidth=2;
-        for(let spoke=0;spoke<8;spoke++){g.rotate(Math.PI/4);g.beginPath();g.moveTo(0,-2);g.lineTo(0,-8);g.stroke();}
-        g.restore();g.fillStyle='#d3d8d6';g.beginPath();g.arc(wheelX,wheelY,3,0,Math.PI*2);g.fill();
+      const bob = o.stopped ? 0 : Math.sin(t * 14) * 0.9;
+      g.fillStyle = 'rgba(0,0,0,0.32)'; g.beginPath(); g.ellipse(centerX, baseY + 2, width * .42, 8, 0, 0, Math.PI * 2); g.fill();
+      g.save(); g.translate(centerX, baseY + bob); if (o.dir === 2) g.scale(-1, 1);
+      g.drawImage(im, -width / 2, -height, width, height);
+      if (night) {
+        const grad = g.createLinearGradient(-width / 2, -height * .26, -width / 2 - 70, -height * .15);
+        grad.addColorStop(0, 'rgba(255, 240, 175, 0.55)');
+        grad.addColorStop(1, 'rgba(255, 240, 175, 0)');
+        g.fillStyle = grad;
+        g.beginPath();
+        g.moveTo(-width * .48, -height * .27);
+        g.lineTo(-width * .48 - 70, -height * .42);
+        g.lineTo(-width * .48 - 70, -height * .05);
+        g.closePath();
+        g.fill();
       }
       g.restore();
       if (near === o) this.bubble(g, X + 16, Y - height - 8, t);

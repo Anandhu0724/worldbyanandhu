@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { virtualPress, virtualRelease } from "@/game/input";
 import { store, useStore } from "@/game/store";
 import { engineRef } from "@/game/engineRef";
@@ -27,26 +27,57 @@ function Ps4Icon({ col, row, size = 28 }: { col: number; row: number; size?: num
 }
 function DPad() {
   const cur = useRef<string | null>(null); const pid = useRef<number | null>(null);
+  const [knob, setKnob] = useState({ x: 0, y: 0 });
   const paused = useStore((s) => !!s.modal || !!s.dialogue || s.photoMode || s.living.sitting || s.living.intro > 0 || s.lowGraphicsPrompt);
   const setDir = (d) => { if (cur.current === d) return; if (cur.current) virtualRelease(cur.current); cur.current = d; if (d) virtualPress(d); };
-  const reset = () => { pid.current = null; setDir(null); };
+  const reset = () => { pid.current = null; setDir(null); setKnob({ x: 0, y: 0 }); };
   useEffect(() => { if (paused) reset(); }, [paused]);
   useEffect(() => {
     const hide = () => { if (document.hidden) reset(); };
     window.addEventListener("blur", reset); document.addEventListener("visibilitychange", hide);
     return () => { reset(); window.removeEventListener("blur", reset); document.removeEventListener("visibilitychange", hide); };
   }, []);
-  const fromEvent = (e) => { const r = e.currentTarget.getBoundingClientRect(); const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; if (Math.hypot(x, y) < r.width * 0.12) return setDir(null); setDir(Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "down" : "up"); };
+  const fromEvent = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+    const dist = Math.hypot(x, y);
+    const maxR = r.width * 0.28;
+    const scale = dist > maxR && dist > 0 ? maxR / dist : 1;
+    setKnob({ x: x * scale, y: y * scale });
+    if (dist < r.width * 0.12) return setDir(null);
+    setDir(Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "down" : "up");
+  };
   return (
-    <div className="relative h-28 w-28 touch-none select-none rounded-full bg-panel" aria-label="Direction pad"
+    <div
+      className="relative flex h-28 w-28 touch-none select-none items-center justify-center rounded-full border-2 border-white/55 bg-black/25 shadow-lg backdrop-blur-[2px]"
+      aria-label="Direction pad"
       onPointerDown={(e) => { e.preventDefault(); if (paused || pid.current !== null) return; audio.init(); pid.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); fromEvent(e); }}
       onPointerMove={(e) => { if (pid.current === e.pointerId) fromEvent(e); }}
-      onPointerUp={(e) => { if (pid.current === e.pointerId) { pid.current = null; setDir(null); } }}
-      onPointerCancel={(e) => { if (pid.current === e.pointerId) reset(); }} onLostPointerCapture={reset}>
-      <div className="absolute left-1/2 top-1 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-md border-2 border-panel-foreground/40 bg-panel-foreground/20"><Ps4Icon col={0} row={2} size={24} /></div>
-      <div className="absolute bottom-1 left-1/2 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-md border-2 border-panel-foreground/40 bg-panel-foreground/20"><Ps4Icon col={2} row={2} size={24} /></div>
-      <div className="absolute left-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md border-2 border-panel-foreground/40 bg-panel-foreground/20"><Ps4Icon col={3} row={2} size={24} /></div>
-      <div className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md border-2 border-panel-foreground/40 bg-panel-foreground/20"><Ps4Icon col={1} row={2} size={24} /></div>
+      onPointerUp={(e) => { if (pid.current === e.pointerId) reset(); }}
+      onPointerCancel={(e) => { if (pid.current === e.pointerId) reset(); }}
+      onLostPointerCapture={reset}
+    >
+      <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 112 112" aria-hidden="true">
+        <polygon points="56,6 50,14 62,14" fill="rgba(255,255,255,0.9)" />
+        <polygon points="56,106 50,98 62,98" fill="rgba(255,255,255,0.9)" />
+        <polygon points="6,56 14,50 14,62" fill="rgba(255,255,255,0.9)" />
+        <polygon points="106,56 98,50 98,62" fill="rgba(255,255,255,0.9)" />
+      </svg>
+      <div
+        className="pointer-events-none relative flex h-14 w-14 items-center justify-center rounded-full shadow-[0_3px_10px_rgba(0,0,0,0.45)] transition-transform duration-75"
+        style={{
+          transform: `translate(${knob.x}px, ${knob.y}px)`,
+          background: "conic-gradient(from 0deg, #7aaec9 0deg 28deg, #3c6075 30deg 32deg, #8ec0d9 34deg 58deg, #3c6075 60deg 62deg, #7aaec9 64deg 88deg, #3c6075 90deg 92deg, #8ec0d9 94deg 118deg, #3c6075 120deg 122deg, #7aaec9 124deg 148deg, #3c6075 150deg 152deg, #8ec0d9 154deg 178deg, #3c6075 180deg 182deg, #7aaec9 184deg 208deg, #3c6075 210deg 212deg, #8ec0d9 214deg 238deg, #3c6075 240deg 242deg, #7aaec9 244deg 268deg, #3c6075 270deg 272deg, #8ec0d9 274deg 298deg, #3c6075 300deg 302deg, #7aaec9 304deg 328deg, #3c6075 330deg 332deg, #8ec0d9 334deg 358deg, #3c6075 360deg)",
+          border: "2px solid #263f4e",
+        }}
+      >
+        <div
+          className="h-10 w-10 rounded-full border-2 border-[#1f4f1c] shadow-inner"
+          style={{
+            background: "radial-gradient(circle at 35% 28%, #c7ff78 0%, #5ae234 45%, #1d9616 100%)",
+          }}
+        />
+      </div>
     </div>
   );
 }
