@@ -25,6 +25,23 @@ Object.assign(spriteUrls, {
   interior_chair: "/interior-pack/Objects/PNG_version_2/objects_house_0028_Layer-29.png",
   interior_table: "/interior-pack/Objects/PNG_version_2/objects_house_0045_Layer-46.png",
   interior_tv_stand: "/interior-pack/Objects/PNG_version_2/objects_house_0048_Layer-49.png",
+  chayakada: "/game-art/chayakada.png",
+  animated_autumn_tree: "/game-art/animated-autumn-tree.png",
+  free_decorations: "/game-art/free-decorations.png",
+  beach_assets: "/game-art/beach-assets.png",
+  beach_tiles: "/game-art/beach-tiles.png",
+  beach_rope_fence: "/game-art/beach-rope-fence.png",
+  sprite_armchair: "/game-art/sprites/armchair.png",
+  sprite_bed: "/game-art/sprites/bed.png",
+  sprite_piano: "/game-art/sprites/piano.png",
+  sprite_sofa: "/game-art/sprites/sofa.png",
+  sprite_sofa_big: "/game-art/sprites/sofaBig.png",
+  sprite_tv: "/game-art/sprites/TV.png",
+  sprite_table1: "/game-art/sprites/table1.png",
+  sprite_table2: "/game-art/sprites/table2.png",
+  sprite_lamp: "/game-art/sprites/lamp.png",
+  sprite_fridge: "/game-art/sprites/fridge.png",
+  sprite_wardrobe: "/game-art/sprites/wardrobe.png",
 });
 export const sprites: Record<string, HTMLImageElement> = {};
 export function portraitUrl(key?: string) { return key ? key.startsWith("/") || key.startsWith("https://") ? key : spriteUrls[key] ?? "" : ""; }

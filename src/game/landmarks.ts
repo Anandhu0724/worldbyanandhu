@@ -29,6 +29,9 @@ export function installLandmarks(s, E, addObj, lookFor) {
   place(42,22,'telescope',{solid:false,interact:()=>E.modal('stack'),symbol:'O'});
   place(70,42,'market',{w:2,solid:false,interact:()=>E.modal('collection'),label:'Spice stall'});
   place(87,75,'boat',{w:3,solid:false});
+  place(79,73,'beach-bar',{w:3,interTiles:[[80,74]],interact:()=>E.say({speaker:'Lake Beach Bar',pages:['Welcome to the Vembanad Lake Beach Bar! Fresh tender coconut, lime soda, and sunset views.','Grab a seat by the shore or cast a fishing line at the pier!']}),label:'Lake Beach Bar'});
+  for(const [x,y] of [[84,74],[77,75]])place(x,y,'beach-umbrella',{solid:false});
+  for(const [x,y] of [[49,49],[64,51],[74,41],[95,32],[106,40]])place(x,y,'autumn-tree',{solid:true});
   place(76,25,'shed',{w:3,interact:()=>E.modal('projects'),label:'CARDAMOM'});
   for(const [x,y,art] of [[52,8,'rubber'],[83,8,'jackfruit'],[77,71,'areca'],[79,26,'rubber']])place(x,y,art,{solid:false});
   for(const [x,y,id,art] of [[52,52,'hibiscus','flower'],[83,7,'jackfruit','fruit'],[39,83,'cardamom','fruit'],[18,22,'clover','flower']])place(x,y,art,{solid:false,collectId:id,interact:()=>E.living?.pick(id)});
