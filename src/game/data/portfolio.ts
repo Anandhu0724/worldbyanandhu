@@ -33,8 +33,8 @@ export const projects: Project[] = [
   { id: "spotsafe", name: "SpotSafe (MBCCET PACE)", color: "#e94f37",
     summary: "Crowdsourced Kerala road safety black-spot mapping web app.",
     stack: ["Leaflet", "OpenStreetMap", "Supabase"], features: ["Crowdsourced black-spot reports", "Map of Kerala road danger zones"],
-    role: "[placeholder] Anandhu's role", liveUrl: "https://v0-mbccetpace.vercel.app", repoUrl: "https://github.com/Anandhu0724/SpotSafe",
-    images: ["assets/projects/spotsafe-1.jpg"],
+    role: "Creator & Full-Stack Developer", liveUrl: "https://spotsafe1.vercel.app", repoUrl: "https://github.com/Anandhu0724/SpotSafe",
+    images: ["/assets/projects/spotsafe.png"],
     npc: { name: "Officer Ravi", portrait: "av_20", lines: ["Drive safe, {name}!", "SpotSafe lets people mark dangerous road black-spots across Kerala on a shared map.", "It's built with Leaflet, OpenStreetMap and Supabase."] } },
   { id: "lokantar", name: "Lokantar", color: "#c48b2c",
     summary: "Cultural heritage and tourism exchange platform built for YIP 9.0.",
@@ -45,8 +45,8 @@ export const projects: Project[] = [
   { id: "snehakoodu", name: "Project Snehakoodu", color: "#d36ba6",
     summary: "3D glassmorphic community donation drive portal for clothes, books, and toys.",
     stack: ["TypeScript", "Vercel"], features: ["Donation drives for clothes, books and toys", "3D glassmorphic interface"],
-    role: "[placeholder] Anandhu's role", liveUrl: "https://snehakoodu-3d.vercel.app", repoUrl: "https://github.com/Anandhu0724/snehakoodu",
-    images: ["assets/projects/snehakoodu-1.jpg"],
+    role: "Creator & Full-Stack Developer", liveUrl: "https://snehakoodu-3d.vercel.app", repoUrl: "https://github.com/Anandhu0724/snehakoodu",
+    images: ["/assets/projects/snehakoodu.jpg"],
     npc: { name: "Volunteer Anu", portrait: "av_12", lines: ["Snehakoodu means 'nest of love'.", "This portal runs community donation drives for clothes, books and toys."] } },
   { id: "elamsahayi", name: "Elam Sahayi", color: "#3f9b4a",
     summary: "AI-vision-assisted smart cardamom harvesting and plantation monitoring rover concept.",
@@ -55,10 +55,10 @@ export const projects: Project[] = [
     images: ["assets/projects/elamsahayi-1.jpg"],
     npc: { name: "Farmer Joseph", portrait: "av_13", lines: ["Cardamom grows all over these Idukki hills.", "Elam Sahayi is a rover concept that uses AI vision to help harvest and monitor plantations."] } },
   { id: "rudhirasena", name: "MBCCET Rudhirasena & TreeTag", color: "#b3242f",
-    summary: "Campus blood donor directory web app and scroll-storytelling sapling plantation tracker.",
-    stack: ["[placeholder] tech stack"], features: ["Campus blood donor directory", "Scroll-storytelling sapling tracker (TreeTag)"],
-    role: "[placeholder] Anandhu's role", liveUrl: "", repoUrl: "https://github.com/Anandhu0724",
-    images: ["assets/projects/rudhirasena-1.jpg", "assets/projects/treetag-1.jpg"],
+    summary: "Campus blood donor directory web app and scroll-storytelling sapling plantation tracker (Oru Thai).",
+    stack: ["TypeScript", "CSS", "Vercel"], features: ["Campus blood donor directory", "Scroll-storytelling sapling tracker (TreeTag / Oru Thai)"],
+    role: "Creator & Developer", liveUrl: "https://nrpf-mbccet.vercel.app", repoUrl: "https://github.com/Anandhu0724/nrpf-mbccet",
+    images: ["/assets/projects/oru-thai-nrpf.jpg"],
     npc: { name: "Nurse Sara", portrait: "av_36", lines: ["Every drop counts!", "Rudhirasena is a campus blood donor directory. TreeTag tracks the saplings we plant, told as a scroll story."] } },
 ];
 
@@ -79,8 +79,8 @@ export type Memory = { id: string; title: string; year: string; caption: string;
 export const memories: Memory[] = [
   { id: "m1", title: "Saptadina Sahvasa Camp", year: "[placeholder] year", caption: "NSS seven-day camp. [placeholder] story", image: "assets/memories/nss-camp.jpg" },
   { id: "m2", title: "Raksha Blood Donation Camp", year: "[placeholder] year", caption: "[placeholder] story", image: "assets/memories/raksha.jpg" },
-  { id: "m3", title: "RUN FREE Campaign", year: "[placeholder] year", caption: "Anti-substance-abuse run. Anandhu also built the RUN FREE Marathon website (runfree2027.vercel.app). [placeholder] story", image: "assets/memories/runfree.jpg" },
-  { id: "m4", title: "NASA Space Apps Challenge 2026", year: "2026", caption: "Participant. [placeholder] story", image: "assets/memories/spaceapps.jpg" },
+  { id: "m3", title: "RUN FREE Campaign", year: "2026", caption: "Anti-substance-abuse run. Anandhu also built the RUN FREE Marathon website (runfree2027.vercel.app).", image: "/assets/projects/runfree.jpg" },
+  { id: "m4", title: "NASA Space Apps Challenge 2026", year: "2026", caption: "Participant — Into The Remnants interactive space story.", image: "/assets/projects/into-the-remnants.jpg" },
   { id: "m5", title: "Hack Till Dawn", year: "[placeholder] year", caption: "Co-organizer. [placeholder] story", image: "assets/memories/htd.jpg" },
   { id: "m6", title: "µQuest Entrepreneurship Sprint", year: "[placeholder] year", caption: "Top winner. [placeholder] story", image: "assets/memories/muquest.jpg" },
 ].map((m) => ({ ...m, consent: false, photoCredit: "[placeholder] Photo credits and permissions" }));
@@ -170,18 +170,26 @@ export const guideIntro = [
 ];
 
 export const githubHighlights = [
-  { name: "RUNFREE-Marathon", description: "Website for the RUN FREE marathon.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/RUNFREE-Marathon", live: "https://runfree2027.vercel.app" },
-  { name: "Windows-Edition-TOM-the-CAT", description: "Project by Team Kalamadamzz (Ashvel Ipe & Anandhu Krishnan) for Useless Project 3.0 @ MBCCET.", language: "JavaScript", stars: 0, url: "https://github.com/Anandhu0724/Windows-Edition-TOM-the-CAT", live: "https://windows-blush-tau.vercel.app" },
-  { name: "Team-VajraM", description: "CHRONO-SHIFT: an app for calculating time dilation and finding habitable planets, with interactive space simulations.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/Team-VajraM", live: "" },
+  { name: "RUNFREE-Marathon", description: "Website for the NSS Unit 180 MBCCET RUN FREE marathon against substance abuse.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/RUNFREE-Marathon", live: "https://runfree2027.vercel.app", image: "/assets/projects/runfree.jpg" },
+  { name: "SpotSafe", description: "Crowdsourced Kerala road safety black-spot reporting platform for NSS.", language: "HTML", stars: 0, url: "https://github.com/Anandhu0724/SpotSafe", live: "https://spotsafe1.vercel.app", image: "/assets/projects/spotsafe.png" },
+  { name: "snehakoodu", description: "NSS Unit 180 community donation drive portal — Small Acts, Big Impact.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/snehakoodu", live: "https://snehakoodu-3d.vercel.app", image: "/assets/projects/snehakoodu.jpg" },
+  { name: "nasa-kindergarden", description: "Into The Remnants — a cinematic NASA-sourced space story.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/nasa-kindergarden", live: "https://nasa-kindergarden.vercel.app", image: "/assets/projects/into-the-remnants.jpg" },
+  { name: "Windows-Edition-TOM-the-CAT", description: "Windows 12 Insider · Protected by Tom Security for Useless Project 3.0 @ MBCCET.", language: "JavaScript", stars: 0, url: "https://github.com/Anandhu0724/Windows-Edition-TOM-the-CAT", live: "https://windows-blush-tau.vercel.app", image: "/assets/projects/windows-tom.jpg" },
+  { name: "Chaya.Kaapi.Kaddi", description: "Golden Bakery — Hot Chai, Perfect Coffee & Crispy Kadiyan in Mlamala.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/Chaya.Kaapi.Kaddi", live: "https://chaya-kaapi-kaddi.vercel.app", image: "/assets/projects/golden-bakery.jpg" },
+  { name: "nrpf-mbccet", description: "Oru Thai — NSS MBCCET Tree Plantation Programme with TreeTag.", language: "CSS", stars: 0, url: "https://github.com/Anandhu0724/nrpf-mbccet", live: "https://nrpf-mbccet.vercel.app", image: "/assets/projects/oru-thai-nrpf.jpg" },
+  { name: "WelcomEFirstYears", description: "CSE A Batch 2024-28 team formation site for first years.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/WelcomEFirstYears", live: "https://welcomefellass.vercel.app", image: "/assets/projects/welcome-first-years.jpg" },
+  { name: "Anandhu-Krishnan", description: "Minimalist Bento Grid developer showcase.", language: "TypeScript", stars: 1, url: "https://github.com/Anandhu0724/Anandhu-Krishnan", live: "" },
+  { name: "grigori-sars", description: "Full-stack TypeScript web application deployed on Vercel.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/grigori-sars", live: "https://grigori-sars.vercel.app" },
+  { name: "Studio-Frame", description: "Web app letting MBCCET freshers create and download personalized μLearn frames.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/Studio-Frame", live: "https://mulearnwelcomes2026.netlify.app/" },
+  { name: "mufifa-2026", description: "μFIFA World Cup 2026 — 6-week gamified innovation tournament backend.", language: "Python", stars: 0, url: "https://github.com/Anandhu0724/mufifa-2026", live: "https://mufifa.mulearn.org" },
+  { name: "Anandhu-Krishnan-Portfolio", description: "Cinematic, telemetry-driven developer portfolio built with React, TypeScript and Tailwind CSS.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/Anandhu-Krishnan-Portfolio", live: "https://anandhuportfolio.vercel.app" },
+  { name: "Team-VajraM", description: "CHRONO-SHIFT: an app for calculating time dilation and finding habitable planets.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/Team-VajraM", live: "" },
   { name: "FUTURE_PE_3", description: "AI-powered SEO content cluster generator using Google Gemini.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/FUTURE_PE_3", live: "https://pillararchitect.vercel.app" },
   { name: "FUTURE_PE_2", description: "Generative-AI UGC ad generator: scripts, character voices and marketing packs.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/FUTURE_PE_2", live: "https://future-pe-2.vercel.app" },
   { name: "FUTURE_PE_1", description: "AI prompt engine for local business website copy.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/FUTURE_PE_1", live: "" },
-  { name: "Chaya.Kaapi.Kaddi", description: "Website for his shop.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/Chaya.Kaapi.Kaddi", live: "https://chaya-kaapi-kaddi.vercel.app" },
-  { name: "nrpf-mbccet", description: "NRPF MBCCET website.", language: "CSS", stars: 0, url: "https://github.com/Anandhu0724/nrpf-mbccet", live: "https://nrpf-mbccet.vercel.app" },
-  { name: "WelcomEFirstYears", description: "Team formation site for first years.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/WelcomEFirstYears", live: "https://welcomefellass.vercel.app" },
-  { name: "v0-budgetmaster", description: "\u00b5Budget budgeting app.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/v0-budgetmaster", live: "https://mubudget.vercel.app" },
+  { name: "v0-budgetmaster", description: "µBudget personal budgeting web app.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/v0-budgetmaster", live: "https://mubudget.vercel.app" },
+  { name: "demonic-tic-tac-toe", description: "Interactive Tic-Tac-Toe game with a twist.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/demonic-tic-tac-toe", live: "https://v0-demonic-tic-tac-toe.vercel.app" },
   { name: "certificate-generator", description: "Bulk certificate generator from a template and a names file.", language: "HTML", stars: 0, url: "https://github.com/Anandhu0724/certificate-generator", live: "" },
-  { name: "Anandhu-Krishnan-Portfolio", description: "Cinematic developer portfolio built with React, TypeScript and Tailwind CSS.", language: "TypeScript", stars: 0, url: "https://github.com/Anandhu0724/Anandhu-Krishnan-Portfolio", live: "https://anandhuportfolio.vercel.app" },
 ];
 
 export const fallbackRepos = [
@@ -191,7 +199,16 @@ export const fallbackRepos = [
 
 // Photos you have actually added under public/ (e.g. "assets/projects/automata-1.jpg").
 // Paths not listed here show a "Screenshot coming soon" placeholder instead of a broken image.
-export const availableImages = new Set<string>([]);
+export const availableImages = new Set<string>([
+  "/assets/projects/snehakoodu.jpg",
+  "/assets/projects/into-the-remnants.jpg",
+  "/assets/projects/spotsafe.png",
+  "/assets/projects/golden-bakery.jpg",
+  "/assets/projects/runfree.jpg",
+  "/assets/projects/windows-tom.jpg",
+  "/assets/projects/welcome-first-years.jpg",
+  "/assets/projects/oru-thai-nrpf.jpg",
+]);
 
 // Map logical content paths to imported Lovable asset pointer URLs.
 export const imageSources: Record<string, string> = {};

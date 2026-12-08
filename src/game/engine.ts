@@ -372,14 +372,19 @@ export class Engine {
 
   async loadRepos() {
     const curated = new Set(["automata", "spotsafe", "lokantar", "snehakoodu", "elam-sahayi", "elamsahayi", "rudhirasena", "treetag"]);
-    const applyRepos = (list) => { const repos = list.slice(0, 12); store.set({ repos }); this.over.objects.forEach((o) => { if (o.kind === "building" && o.repoIndex != null) { o.name = repos[o.repoIndex]?.name || "Empty cottage"; } }); };
-    try { const c = JSON.parse(localStorage.getItem("anandhus-world-repos") || "null"); if (c && Date.now() - c.t < 6 * 3600e3) return applyRepos(c.list); } catch {}
-    applyRepos(P.fallbackRepos.slice(0, 12));
+    const imgByRepo = new Map(P.githubHighlights.filter((r: any) => r.image).map((r: any) => [r.name.toLowerCase(), r.image]));
+    const applyRepos = (list) => {
+      const repos = list.slice(0, 20).map((r) => ({ ...r, image: r.image || imgByRepo.get(r.name?.toLowerCase()) || "" }));
+      store.set({ repos });
+      this.over.objects.forEach((o) => { if (o.kind === "building" && o.repoIndex != null) { o.name = repos[o.repoIndex]?.name || "Empty cottage"; } });
+    };
+    try { const c = JSON.parse(localStorage.getItem("anandhus-world-repos-v2") || "null"); if (c && Date.now() - c.t < 6 * 3600e3) return applyRepos(c.list); } catch {}
+    applyRepos(P.fallbackRepos.slice(0, 20));
     try {
       const r = await fetch("https://api.github.com/users/Anandhu0724/repos?per_page=100&sort=updated"); if (!r.ok) return;
       const data = await r.json(); if (!Array.isArray(data)) return; data.sort((a, b) => (b.description ? 1 : 0) - (a.description ? 1 : 0));
-      const list = data.filter((d) => !d.fork && !/^(skills|skills-|pull-shark|Anandhu0724$|learn-github|useless_project_temp)/i.test(d.name) && ![...curated].some((c) => d.name.toLowerCase().replace(/[^a-z]/g, "").includes(c.replace(/-/g, "")))).map((d) => ({ name: d.name, description: d.description || "No description yet.", language: d.language || "", stars: d.stargazers_count || 0, url: d.html_url, live: d.homepage || "" }));
-      if (list.length) { applyRepos(list); try { localStorage.setItem("anandhus-world-repos", JSON.stringify({ t: Date.now(), list })); } catch {} }
+      const list = data.filter((d) => !d.fork && !/^(skills|skills-|pull-shark|Anandhu0724$|learn-github|useless_project_temp)/i.test(d.name) && ![...curated].some((c) => d.name.toLowerCase().replace(/[^a-z]/g, "").includes(c.replace(/-/g, "")))).map((d) => ({ name: d.name, description: d.description || "No description yet.", language: d.language || "", stars: d.stargazers_count || 0, url: d.html_url, live: d.homepage || "", image: imgByRepo.get(d.name.toLowerCase()) || "" }));
+      if (list.length) { applyRepos(list); try { localStorage.setItem("anandhus-world-repos-v2", JSON.stringify({ t: Date.now(), list })); } catch {} }
     } catch {}
   }
 

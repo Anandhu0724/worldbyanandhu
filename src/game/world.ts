@@ -189,8 +189,12 @@ export function buildOverworld(E) {
     npc(s, b.door[0] + 2, b.door[1] + 1, { name: pr.npc.name, portrait: pr.npc.portrait, roam: 0, lookIdx: i, talk: () => E.npcSay(pr.npc.name, pr.npc.portrait, [`I maintain ${pr.name}.`, pr.summary, "Step inside to see the screenshots and links!"]) });
   });
   prop(s, 70, 45, "sign", { glow: true, interact: () => E.say({ speaker: "Code Colony", pages: ["Every house here is one of Anandhu's projects.", "Repo Row (south) has cottages for his other GitHub repositories."] }) });
-  // Repo Row cottages (filled from GitHub)
-  for (let i = 0; i < 12; i++) { const x = 70 + (i % 6) * 5, y = i < 6 ? 57 : 62; building(s, x, y, 0.85, { name: "Repo", tint: ["#2b5fa6", "#3f9b4a", "#8e44ad", "#e67e22", "#16a085", "#7f8c8d"][i % 6], repoIndex: i, enter: () => E.enterInterior("repo", { id: "repo-" + i, repoIndex: i }) }); }
+  // Repo Row & Code Colony cottages (filled from GitHub)
+  const repoCoords: [number, number][] = [];
+  for (let i = 0; i < 12; i++) repoCoords.push([70 + (i % 6) * 5, i < 6 ? 57 : 62]);
+  for (let i = 0; i < 6; i++) repoCoords.push([70 + i * 5, 42]);
+  repoCoords.push([96, 34], [96, 49]);
+  repoCoords.forEach(([x, y], i) => building(s, x, y, 0.85, { name: "Repo", tint: ["#2b5fa6", "#3f9b4a", "#8e44ad", "#e67e22", "#16a085", "#7f8c8d"][i % 6], repoIndex: i, enter: () => E.enterInterior("repo", { id: "repo-" + i, repoIndex: i }) }));
   prop(s, 72, 54, "sign", { glow: true, interact: () => E.say({ speaker: "Repo Row Gate", pages: ["Follow the narrow path south between the cottages.", "Walk through any front door to meet the repository keeper and open its GitHub links."] }) });
 
   // ---- Campus Quarter ----

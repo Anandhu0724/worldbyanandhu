@@ -112,11 +112,11 @@ describe("connected world", () => {
     expect(WALK.has(T.HEDGE)).toBe(false);
     expect(WALK.has(T.MOUNTAIN)).toBe(false);
   });
-  it("provides a reachable front approach to every house, including all twelve repository cottages", () => {
+  it("provides a reachable front approach to every house, including all twenty repository cottages", () => {
     const s = buildOverworld(engine());
     const seen = reachable(s);
     const houses = s.objects.filter((o) => o.kind === "building");
-    expect(houses.filter((o) => o.repoIndex != null)).toHaveLength(12);
+    expect(houses.filter((o) => o.repoIndex != null)).toHaveLength(20);
     for (const house of houses) expect(seen.has(`${house.door[0]},${house.door[1] + 1}`), `${house.name} at ${house.door}`).toBe(true);
   });
   it('opens a three-tile fence corridor below every house door', () => {
