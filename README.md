@@ -1,42 +1,33 @@
-# Anandhu's World
+# worldbyanandhu (Anandhu's World)
 
-A playable 2D RPG portfolio: project houses, club offices, repository cottages, friends, memories, forest trails, lake diving and mountains. Sky and lighting follow real Indian Standard Time. 
+An interactive **2D top-down RPG portfolio game** inspired by *Pokémon Emerald*, built with **HTML5 Canvas** and **JavaScript**. Instead of scrolling through a static resume, visitors explore a playable retro world to discover projects, roles, and stories.
 
-## Run locally
-This is a TanStack Start / React / Vite application, not a static HTML directory. Python HTTP Server and Live Server cannot run its server functions.
+- **Live Demo:** [worldbyanandhu.vercel.app](https://worldbyanandhu.vercel.app)
+- **Creator:** Anandhu Krishnan (`@Anandhu0724`)
 
-```sh
-bun install
-bun run dev
-bun run test -- --maxWorkers=2
-```
+---
 
-## Structure
-- `src/game/`: canvas engine, world, sprites, audio, input, store, clock, goals, photo loader.
-- `src/game/data/portfolio.ts`: single source of portfolio facts and media permissions.
-- `src/components/game/`: screens, dialogue, journal, help, settings and touch controls.
-- `src/game/assets/*.asset.json`: immutable Lovable CDN pointers (including local font URLs).
-- `src/routes/`: TanStack routes and head metadata.
-- `public/`: favicon, manifest, sitemap, robots and versioned offline worker.
-- `assets/`: intake naming templates; not runtime assets.
-- `CONTENT_CHECKLIST.md`: owner-supplied facts and media still needed.
-- `TESTING.md`: QA checklist.
+## Overview
 
-## Add content
-Edit the corresponding projects/clubs/memories/friends array in `portfolio.ts`; never fabricate facts. Projects need stack, features, role, links and images; clubs need role/period/events/photos; memories need year/caption; friends need role/help/dialogue. Add new world building positions explicitly in `world.ts` when increasing array lengths. Run reachability tests after changing positions.
+**worldbyanandhu** blends nostalgic handheld RPG design with a personal developer portfolio. Built as a lightweight browser experience on HTML5 Canvas, it lets users walk around, explore the map, and interact with the world to learn more about my work and campus/community journey.
 
-Upload media with `lovable-assets create --file /tmp/photo.jpg --filename photo.jpg > src/game/assets/photo.jpg.asset.json`; import that pointer into the data module, add its URL to `imageSources` under the logical path, and add the logical path to `availableImages`. Set consent true only with documented permission. Photos load on demand and release on closing/leaving. Optional recorded voice assets currently retain text fallback rather than playback.
+### Highlights
+- **Retro RPG Exploration:** Top-down 2D movement and world design inspired by *Pokémon Emerald*.
+- **Interactive Portfolio:** Turns projects, leadership roles, and interests into an explorable game environment.
+- **Lightweight Stack:** Pure **HTML5 Canvas** and **JavaScript** for fast loading in the browser.
 
-## Replace art
-Swap the corresponding pointer in `src/game/assets/`; keep the sprite key and sprite-sheet layout. Default trainer sheets use 4×4 64px cells, rows down/left/right/up. Custom outfits use code-drawn art. Other layouts require updating source rectangles in `art.ts`. Uploaded CraftPix art is credited in game; do not use ripped Pokémon sprites.
+---
 
-## Controls
-Arrows/WASD move; E/Enter/Space interact; Shift/B runs with shoes; C bicycle; M map; Escape/B closes menus. Touch pad/A/B and gamepads are supported. Help reopens from the menu. F3 shows FPS/memory, `?debug=1` exposes QA tools. Progress saves on this device, not across devices.
+## Tech Stack
 
-## Deploy
-Publish through Lovable to retain the existing AI Guide and Cloud connection. Vercel hosting requires a TanStack Start-compatible server adapter and configured server secrets; `vercel.json` only supplies cache headers, not a deployment adapter. GitHub Pages cannot host the current server-powered app; a static client-only export would lose Guide server calls unless moved to a separately deployed backend. Do not deploy the source directory with Python/Live Server or promise full GitHub Pages support.
+- **Rendering:** HTML5 Canvas
+- **Language:** JavaScript
+- **Hosting:** Vercel
 
-Offline replay works after a production visit caches same-origin core assets. AI Guide and GitHub updates require internet. Bump the worker cache version when changing core files; old app caches clear on activation, with no auth/API data cached. Cache storage may be evicted by the browser.
+---
 
-## Fonts and sharing
-Pixelify Sans and Press Start 2P are self-hosted through Lovable Assets, with monospace fallbacks (SIL OFL). Social preview pointer is `src/game/assets/social-preview.png.asset.json`; supply an absolute public HTTPS URL for social image meta tags. The sitemap lists only this origin; Classic View is an external link.
+## Getting Started
+
+```bash
+git clone <your-repo-url>
+cd worldbyanandhu
